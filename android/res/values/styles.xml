@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Geen titelbalk; status- en navigatiebalk in de achtergrondkleur van de app,
+         en dezelfde kleur bij het opstarten zodat er geen wit scherm flitst. -->
+    <style name="GymWave" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/gw_bg</item>
+        <item name="android:statusBarColor">@color/gw_bg</item>
+        <item name="android:navigationBarColor">@color/gw_bg</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:colorAccent">@color/gw_primary</item>
+    </style>
+    <color name="gw_bg">#08040D</color>
+    <color name="gw_primary">#FF2D78</color>
+</resources>

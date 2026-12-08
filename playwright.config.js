@@ -14,8 +14,11 @@ function findChromium() {
   if (base && fs.existsSync(base)) {
     const dir = fs.readdirSync(base).find(d => /^chromium-\d+$/.test(d));
     if (dir) {
-      const bin = path.join(base, dir, 'chrome-linux', 'chrome');
-      if (fs.existsSync(bin)) return bin;
+      // oudere Playwright-versies pakken uit in chrome-linux, nieuwere in chrome-linux64
+      for (const sub of ['chrome-linux', 'chrome-linux64']) {
+        const bin = path.join(base, dir, sub, 'chrome');
+        if (fs.existsSync(bin)) return bin;
+      }
     }
   }
   return undefined;
