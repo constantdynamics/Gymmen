@@ -2872,12 +2872,19 @@ const ENGLISH_SPOKEN_TERMS = [
   "reverse snow angels", "shrug", "twist",
 ].sort((a, b) => b.length - a.length);
 const ENGLISH_TERM_RE = new RegExp("(" + ENGLISH_SPOKEN_TERMS.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")", "gi");
+/* ============================================================
+   ANDROID-APP
+   In de APK zet de app window.GymWaveNative klaar: voorlezen met de spraak van
+   de telefoon, een bestand in Downloads bewaren en het scherm aan houden. In de
+   browser bestaat dat object niet en gaat alles zoals altijd.
+   ============================================================ */
+const NATIVE = window.GymWaveNative || null;
 const voiceCoach = {
   voices: [],
   enVoices: [],
   lastSpoken: {},
   init() {
-    if (!this.available()) return;
+    if (!this.available() || NATIVE) return; // de app kiest zelf de Nederlandse stem van de telefoon
     const load = () => {
       const all = speechSynthesis.getVoices();
       this.voices = all.filter(v => v.lang && v.lang.toLowerCase().startsWith("nl"));
@@ -2886,7 +2893,11 @@ const voiceCoach = {
     load();
     if ("onvoiceschanged" in speechSynthesis) speechSynthesis.addEventListener("voiceschanged", load);
   },
-  available() { return "speechSynthesis" in window; },
+  available() { return !!NATIVE || "speechSynthesis" in window; },
+  stop() {
+    if (NATIVE) NATIVE.stopSpeaking();
+    else if ("speechSynthesis" in window) speechSynthesis.cancel();
+  },
   englishVoice() {
     return this.enVoices.find(v => /en[-_]gb/i.test(v.lang)) || this.enVoices.find(v => /en[-_]us/i.test(v.lang)) || this.enVoices[0] || null;
   },
@@ -2916,6 +2927,8 @@ const voiceCoach = {
   speak(text, opts = {}) {
     if (!this.available() || !text) return;
     if (!opts.force && !store.coach().enabled) return;
+    // in de app: de telefoon leest voor; de wachtrij (max 1 + 1) houdt de app zelf bij
+    if (NATIVE) { NATIVE.speak(String(text), !!opts.interrupt, store.coach().rate || 1.05); return; }
     if (this._queued && !speechSynthesis.speaking && !speechSynthesis.pending) this._queued = 0; // zelfherstel als een end-event ooit uitblijft
     if (opts.interrupt) { speechSynthesis.cancel(); this._gen++; this._queued = 0; }
     else if (this._queued >= 2) return; // max 1 aan het woord + 1 in de wachtrij, niet opstapelen
@@ -3248,7 +3261,14 @@ function bestTimesData() {
    ============================================================ */
 let currentSession = null;
 let expandedMachineId = null;
-function route(view) {
+/* Welke schermen je achter elkaar opende, voor de terugknop van Android. Home is de
+   basis: daar begint de rij opnieuw, en terug vanaf Home sluit de app. */
+const viewHistory = [];
+function route(view, opts) {
+  if (view === "home") viewHistory.length = 0;
+  if (!(opts && opts.back) && viewHistory[viewHistory.length - 1] !== view) viewHistory.push(view);
+  // tijdens een training blijft het scherm aan (alleen in de app)
+  if (NATIVE) NATIVE.keepScreenOn(view === "session" || view === "homeworkout");
   document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
   document.getElementById("view-" + view).classList.add("active");
   document.querySelectorAll(".nav-item").forEach(n => n.classList.toggle("active", n.dataset.view === view));
@@ -3270,6 +3290,23 @@ function route(view) {
   document.getElementById("nav-session").disabled = !currentSession;
 }
 document.querySelectorAll(".nav-item").forEach(n => n.addEventListener("click", () => { if (!n.disabled) route(n.dataset.view); }));
+/* Terugknop van Android: eerst een open venster dicht, dan het vorige scherm. Geeft
+   false als er niets meer terug kan, dan gaat de app naar de achtergrond. */
+window.gymwaveBack = () => {
+  const open = document.querySelector(".modal-overlay.show");
+  if (open) {
+    if (open.id === "summary-modal") document.getElementById("summary-close").click();
+    else if (open.id === "modal") document.getElementById("modal-cancel").click();
+    else open.classList.remove("show");
+    return true;
+  }
+  if (viewHistory.length > 1) {
+    viewHistory.pop();
+    route(viewHistory[viewHistory.length - 1], { back: true });
+    return true;
+  }
+  return false;
+};
 
 /* ============================================================
    DATUM-HELPERS (NL)
@@ -4814,7 +4851,7 @@ function toggleCoachFromHeader() {
   const c = store.coach();
   c.enabled = !c.enabled;
   store.setCoach(c);
-  if (!c.enabled && voiceCoach.available()) speechSynthesis.cancel(); // meteen stil
+  if (!c.enabled && voiceCoach.available()) voiceCoach.stop(); // meteen stil
   renderSessionCoachBtn();
   toast(c.enabled ? "Audio-coach staat aan" : "Audio-coach staat uit");
   if (c.enabled) voiceCoach.speak("Ik doe weer mee. Kom op!", { force: true, interrupt: true });
@@ -8301,10 +8338,16 @@ function exportData() {
     currentSession: store.currentSession(), homeWorkout: store.homeWorkout(),
     homeSessions: store.homeSessions(),
   };
+  const name = `gymwave-backup-${todayISO()}.json`;
+  // de app kan geen blob-links downloaden: hij schrijft het bestand zelf in Downloads
+  if (NATIVE) {
+    toast(NATIVE.saveFile(name, "application/json", JSON.stringify(data, null, 2)) ? `Opgeslagen in Downloads: ${name}` : "Opslaan is niet gelukt");
+    return;
+  }
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
-  a.href = url; a.download = `gymwave-backup-${todayISO()}.json`;
+  a.href = url; a.download = name;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
