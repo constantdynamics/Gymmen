@@ -1265,6 +1265,32 @@ input[type="range"].weight-slider::-webkit-slider-thumb,
 .swim-hist-row .sh-main b { color: #fff; }
 .swim-hist-row .sh-date { font-family: "Rajdhani", sans-serif; font-weight: 600; font-size: 0.85rem; color: var(--text-label); }
 .swim-hist-row .sh-del { flex: 0 0 44px; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border-radius: 12px; border: 1px solid var(--line-strong); background: rgba(255,255,255,0.05); color: #ff8bb8; cursor: pointer; }
+/* drie tabjes even breed: paklijst · invullen · stats */
+.swim-tabs { flex-wrap: nowrap; gap: 6px; margin: 4px 0 14px; }
+.swim-tabs button { flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 4px; letter-spacing: 0.4px; white-space: nowrap; }
+.swim-tabs button .ico { flex-shrink: 0; }
+/* veeg naar rechts om weg te halen: het item schuift weg over een rode laag */
+.swipe-wrap { position: relative; margin-bottom: 10px; border-radius: var(--radius-card); overflow: hidden; }
+.swipe-wrap.sw-sub { margin-left: 26px; }
+.swipe-wrap > .check-item, .swipe-wrap > .check-item.ci-sub { margin: 0; position: relative; z-index: 1; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+.swipe-wrap > .check-item.swiping { transition: none; }
+.swipe-bg { position: absolute; inset: 0; display: none; align-items: center; gap: 8px; padding-left: 18px; border-radius: inherit; background: linear-gradient(90deg, rgba(214,40,96,0.85), rgba(214,40,96,0.25)); color: #fff; font-weight: 800; opacity: 0; pointer-events: none; }
+.swipe-wrap.sw-on .swipe-bg { display: flex; }
+/* melding met een knop (ongedaan maken) */
+#toast.has-act { pointer-events: auto; display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 18px; text-align: left; width: max-content; }
+#toast .toast-act { flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 22px; border: 1px solid rgba(255,255,255,0.45); background: rgba(0,0,0,0.25); color: #fff; font: inherit; font-size: 0.85rem; cursor: pointer; }
+/* tijd of pace invullen */
+.swim-mode { display: flex; width: max-content; margin: 20px auto 0; }
+.swim-mode button { min-width: 96px; }
+.swim-secs { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 12px 0 2px; font-family: "Rajdhani", sans-serif; font-weight: 700; font-size: 0.8rem; letter-spacing: 1.8px; text-transform: uppercase; color: var(--text-label); }
+.swim-sbtn { width: 44px; height: 44px; flex: 0 0 44px; display: inline-flex; align-items: center; justify-content: center; border-radius: 12px; border: 1px solid var(--line-strong); background: rgba(255,255,255,0.06); color: #fff; cursor: pointer; }
+.swim-sbtn:active { transform: scale(0.92); }
+.swim-log .wbtn, .swim-sbtn { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.swim-calc { margin: 12px 0 14px; font-size: 1.05rem; color: #fff; }
+.swim-calc b { font-family: "Orbitron", sans-serif; font-weight: 800; }
+/* het bord na het opslaan, bovenaan de stats */
+.swim-board { padding: 16px 14px; }
+.swim-board-title { display: flex; align-items: center; justify-content: center; gap: 8px; font-family: var(--head-font); font-weight: 800; font-size: 1.05rem; color: #fff; margin-bottom: 8px; }
 
 /* Dim-states van afgeronde items: nooit onder 66% helderheid (§2). */
 .snack-card.sn-done { opacity: 0.72; }
@@ -1542,12 +1568,20 @@ body::after { content: none; }
   <!-- ============ ZWEMMEN ============ -->
   <section id="view-swim" class="view">
     <h2 style="text-align:center; font-size:1.6rem; font-weight:900; margin-bottom:6px;">Zwemmen</h2>
-    <p class="reset-note">De afvinklijst is elke dag weer leeg. Afstand en pace vul je na het zwemmen in.</p>
-    <div id="swim-checklist"></div>
-    <div class="section-title" id="swim-log-title">Zwembeurt invullen</div>
-    <div id="swim-log"></div>
-    <div class="section-title" id="swim-stats-title">Voortgang</div>
-    <div id="swim-stats"></div>
+    <!-- drie stappen: paklijst → invullen → stats. De flow springt vanzelf door, de tabjes brengen je altijd terug -->
+    <div class="filter-pills swim-tabs" id="swim-tabs" role="tablist" aria-label="Zwemmen"></div>
+    <div class="swim-pane" id="swim-pane-lijst" role="tabpanel">
+      <p class="reset-note">De paklijst is elke dag weer leeg. Veeg iets naar rechts om het van je lijst te halen.</p>
+      <div id="swim-checklist"></div>
+    </div>
+    <div class="swim-pane" id="swim-pane-invullen" role="tabpanel" hidden>
+      <p class="reset-note">Vul na het zwemmen je afstand in, en je totale zwemtijd of je pace.</p>
+      <div id="swim-log"></div>
+    </div>
+    <div class="swim-pane" id="swim-pane-stats" role="tabpanel" hidden>
+      <div id="swim-board"></div>
+      <div id="swim-stats"></div>
+    </div>
   </section>
 
   <!-- ============ INSTELLINGEN ============ -->
@@ -2773,9 +2807,20 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<"
 let toastTimer = null;
 function toast(msg) {
   const t = document.getElementById("toast");
+  t.classList.remove("has-act");
   t.textContent = msg; t.classList.add("show");
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => t.classList.remove("show"), 2400);
+}
+/* Melding met een knop "Ongedaan maken"; blijft wat langer staan zodat je hem kunt raken. */
+function toastUndo(msg, onUndo) {
+  const t = document.getElementById("toast");
+  t.innerHTML = `<span>${esc(msg)}</span><button type="button" class="toast-act">${icon("undo",15)}Ongedaan maken</button>`;
+  t.classList.add("show", "has-act");
+  clearTimeout(toastTimer);
+  const hide = () => t.classList.remove("show", "has-act");
+  t.querySelector(".toast-act").onclick = () => { clearTimeout(toastTimer); hide(); onUndo(); };
+  toastTimer = setTimeout(hide, 5000);
 }
 let audioCtx = null;
 function beep(freq = 880, dur = 0.12, delay = 0) {
@@ -3285,7 +3330,7 @@ function route(view, opts) {
   if (view === "tips") renderTips();
   if (view === "shop") renderShop();
   if (view === "checklist") renderChecklist();
-  if (view === "swim") renderSwim();
+  if (view === "swim") enterSwim();
   if (view === "settings") renderSettings();
   document.getElementById("nav-session").disabled = !currentSession;
 }
@@ -3620,7 +3665,7 @@ function renderHeroRows(sessions, homeSess) {
     const swims = swimsSorted();
     const lastSwim = swims[swims.length - 1];
     swimBtn.innerHTML = heroBtnHtml("swim", "Zwemmen",
-      lastSwim ? `${lastSwim.meters} m · ${fmtPace(lastSwim.pace)} /100 m` : "afvinklijst en je zwembeurten");
+      lastSwim ? `${lastSwim.meters} m · ${fmtPace(lastSwim.pace)} /100 m` : "paklijst en je zwembeurten");
     const longest = swims.reduce((mx, s) => Math.max(mx, s.meters || 0), 0);
     swimBtn.parentElement.querySelector(".hero-side").innerHTML =
       waitChipHtml(daysSinceISO(lastSwim ? lastSwim.date : null), 3) + heroCountsHtml("sessies", swims.length, "m pr", fmtMetersShort(longest), "Langste zwembeurt in meters");
@@ -3630,7 +3675,8 @@ function renderHeroRows(sessions, homeSess) {
   const jump = (row, scope) => row.querySelectorAll(".hero-count").forEach(b => {
     b.onclick = (ev) => {
       ev.stopPropagation();
-      const ghost = { calf: "open-calf", squat: "open-squat", push: "open-pushup", situp: "open-situp", swim: "open-swim" }[scope];
+      if (scope === "swim") { route("swim"); setSwimTab("stats"); return; }
+      const ghost = { calf: "open-calf", squat: "open-squat", push: "open-pushup", situp: "open-situp" }[scope];
       if (ghost) { document.getElementById(ghost).click(); return; }
       statScope = scope;
       document.querySelectorAll("#stat-scope button").forEach(x => x.classList.toggle("active", x.dataset.scope === scope));
@@ -4982,8 +5028,6 @@ function scrollSummaryBars(box) {
 document.getElementById("summary-close").addEventListener("click", () => {
   document.getElementById("summary-modal").classList.remove("show");
   if (summaryToast) toast(summaryToast);
-  const next = summaryAfterClose; summaryAfterClose = null;
-  if (next) next();
 });
 
 /* ============================================================
@@ -7685,21 +7729,29 @@ document.getElementById("reset-checklist").addEventListener("click", () => {
 
 /* ============================================================
    ZWEMMEN
-   Eén scherm: bovenaan de afvinklijst (elke dag weer leeg), daaronder het
-   invulblok voor afstand en pace (dat vul je na het zwemmen in) en onderaan je
-   voortgang. Opslaan geeft een ster en het bekende bord, maar dan in meters.
+   Drie stappen met tabjes erboven: de paklijst (elke dag weer leeg), het
+   invullen na het zwemmen (afstand plus je totale zwemtijd of je pace) en je
+   stats. Alles afgevinkt? Dan ga je na drie tellen vanzelf door naar invullen.
+   Opslaan geeft een ster en brengt je naar de stats, met het bord bovenaan.
    ============================================================ */
 const SWIM_SECTIONS = ["omkleden", "doen", "mee"];
 const SWIM_MUSCLES = ["schoud", "rug"]; // zwemmen belast vooral schouders en rug
 const MONTHS_LONG = ["januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober", "november", "december"];
-let swimEditing = false; // lijst-aanpassen aan of uit
-let swimDraft = null;    // wat je aan het invullen bent: { date, meters, pace }
+const SWIM_TABS = [["lijst", "Paklijst", "bag"], ["invullen", "Invullen", "clock"], ["stats", "Stats", "chart"]];
+const SWIM_ADVANCE_MS = 3000; // zo lang staat "good to go" in beeld voor je doorgaat
+let swimTab = "lijst";        // welk tabje open staat
+let swimEditing = false;      // lijst-aanpassen aan of uit
+let swimDraft = null;         // wat je aan het invullen bent: { date, meters, pace, time, mode }
+let swimJustSaved = null;     // { id, pr } van de zwembeurt die je net opsloeg: die krijgt het bord
+let swimAdvanceTimer = null;
 
 function fmtPace(sec) { return fmtClock(Math.round(sec)); }
 function swimsSorted() {
   return store.swims().slice().sort((a, b) => (a.date + (a.savedAt || "")).localeCompare(b.date + (b.savedAt || "")));
 }
-function swimMinutes(s) { return Math.round(s.meters / 100 * s.pace / 60); }
+/* Totale zwemtijd in seconden. Oudere zwembeurten hebben alleen een pace: dan rekenen we hem uit. */
+function swimTime(s) { return s.time > 0 ? s.time : Math.round(s.meters / 100 * s.pace); }
+function swimMinutes(s) { return Math.round(swimTime(s) / 60); }
 // tellers op Home zijn smal: vanaf 10 km schrijven we kilometers
 function fmtMetersShort(m) { return m >= 10000 ? `${Math.round(m / 100) / 10}k` : String(m); }
 function swimWeekStart(iso) {
@@ -7721,7 +7773,31 @@ function swimRecords(list) {
   return { longest, fastest, week: sumBy(swimWeekStart), month: sumBy(d => d.slice(0, 7)) };
 }
 
-/* ---------- de afvinklijst ---------- */
+/* ---------- de tabjes ---------- */
+// Vandaag al een zwembeurt ingevuld? Dan open je op je stats, anders op de paklijst.
+function enterSwim() {
+  swimJustSaved = null;
+  swimEditing = false;
+  swimTab = store.swims().some(s => s.date === todayISO()) ? "stats" : "lijst";
+  renderSwim();
+  if (swimTab === "lijst") swimMaybeAdvance();
+}
+function setSwimTab(tab) {
+  clearTimeout(swimAdvanceTimer);
+  swimTab = tab;
+  renderSwim();
+  window.scrollTo(0, 0);
+}
+function renderSwimTabs() {
+  const box = document.getElementById("swim-tabs");
+  if (!box) return;
+  box.innerHTML = SWIM_TABS.map(([k, lbl, ic]) =>
+    `<button type="button" role="tab" data-swimtab="${k}" aria-selected="${k === swimTab}" class="${k === swimTab ? "active" : ""}">${icon(ic,16)}${lbl}</button>`).join("");
+  box.querySelectorAll("[data-swimtab]").forEach(b => b.onclick = () => { if (b.dataset.swimtab !== swimTab) setSwimTab(b.dataset.swimtab); });
+  SWIM_TABS.forEach(([k]) => { const p = document.getElementById("swim-pane-" + k); if (p) p.hidden = k !== swimTab; });
+}
+
+/* ---------- de paklijst ---------- */
 function swimChecklistState() {
   let s = store.swimChecklist();
   const today = todayISO();
@@ -7730,20 +7806,106 @@ function swimChecklistState() {
 }
 // zwembroek en onderbroek staan zowel bij omkleden als bij mee: de sleutel houdt ze uit elkaar
 function swimKey(sec, item) { return sec + "|" + item; }
+function swimListDone() {
+  const list = store.swimList(), st = swimChecklistState();
+  const all = SWIM_SECTIONS.flatMap(sec => list[sec].map(item => !!st.checked[swimKey(sec, item)]));
+  return all.length > 0 && all.every(Boolean);
+}
+/* Good to go: na drie tellen vanzelf door naar invullen. Wie intussen iets uitvinkt, de
+   lijst aanpast of zelf een ander tabje kiest, blijft gewoon staan waar hij is. */
+function swimMaybeAdvance() {
+  clearTimeout(swimAdvanceTimer);
+  if (swimEditing || !swimListDone()) return;
+  swimAdvanceTimer = setTimeout(() => {
+    if (isView("swim") && swimTab === "lijst" && !swimEditing && swimListDone()) setSwimTab("invullen");
+  }, SWIM_ADVANCE_MS);
+}
+/* Haalt iets van de lijst. De melding geeft je een paar tellen om het terug te zetten,
+   op dezelfde plek en met hetzelfde vinkje. */
+function swimRemoveItem(sec, i) {
+  const l = store.swimList();
+  const item = l[sec][i];
+  if (item == null) return;
+  const st = swimChecklistState();
+  const k = swimKey(sec, item);
+  const wasOn = !!st.checked[k];
+  l[sec].splice(i, 1);
+  store.setSwimList(l);
+  delete st.checked[k];
+  store.setSwimChecklist(st);
+  renderSwimChecklist();
+  swimMaybeAdvance();
+  toastUndo(`${item} staat niet meer op je lijst`, () => {
+    const back = store.swimList();
+    if (back[sec].some(x => x.toLowerCase() === item.toLowerCase())) return;
+    back[sec].splice(Math.min(i, back[sec].length), 0, item);
+    store.setSwimList(back);
+    if (wasOn) { const s = swimChecklistState(); s.checked[k] = true; store.setSwimChecklist(s); }
+    if (isView("swim") && swimTab === "lijst") renderSwimChecklist();
+  });
+}
+/* Veeg naar rechts = weghalen. Alleen een duidelijk horizontale veeg telt: verticaal
+   scrollen blijft gewoon werken (touch-action: pan-y) en een tik blijft afvinken. */
+function swipeLimit(el) { return Math.min(120, el.offsetWidth * 0.4); }
+function swimSwipe(el, onRemove) {
+  const bg = el.parentElement && el.parentElement.querySelector(".swipe-bg");
+  let id = null, x0 = 0, y0 = 0, dx = 0, on = false;
+  el.addEventListener("pointerdown", e => {
+    el._swiped = false;
+    if (e.button > 0 || e.target.closest(".ci-del")) return;
+    id = e.pointerId; x0 = e.clientX; y0 = e.clientY; dx = 0; on = false;
+  });
+  el.addEventListener("pointermove", e => {
+    if (e.pointerId !== id) return;
+    const mx = e.clientX - x0, my = e.clientY - y0;
+    if (!on) {
+      if (Math.abs(my) > 12 && Math.abs(my) >= Math.abs(mx)) { id = null; return; } // dat is scrollen
+      if (mx < 12 || mx < Math.abs(my) * 1.5) return;
+      on = true;
+      el.classList.add("swiping");
+      el.parentElement.classList.add("sw-on"); // de rode laag bestaat alleen tijdens het vegen
+      try { el.setPointerCapture(id); } catch {}
+    }
+    dx = Math.max(0, mx);
+    el.style.transform = `translateX(${dx}px)`;
+    if (bg) bg.style.opacity = String(Math.min(1, dx / swipeLimit(el)));
+  });
+  const end = e => {
+    if (e.pointerId !== id) return;
+    id = null;
+    if (!on) return;
+    on = false;
+    el._swiped = true; // de klik die nog bij deze veeg hoort is geen afvinken
+    el.classList.remove("swiping");
+    if (e.type === "pointerup" && dx >= swipeLimit(el)) {
+      el.style.transform = `translateX(${el.offsetWidth + 24}px)`;
+      if (bg) bg.style.opacity = "1";
+      setTimeout(onRemove, 180);
+    } else {
+      el.style.transform = "";
+      if (bg) bg.style.opacity = "";
+      setTimeout(() => { if (!el.classList.contains("swiping")) el.parentElement.classList.remove("sw-on"); }, 260);
+    }
+  };
+  el.addEventListener("pointerup", end);
+  el.addEventListener("pointercancel", end);
+}
 function renderSwimChecklist() {
   const wrap = document.getElementById("swim-checklist");
   if (!wrap) return;
   const list = store.swimList();
   const st = swimChecklistState();
   const on = (sec, item) => !!st.checked[swimKey(sec, item)];
-  const all = SWIM_SECTIONS.flatMap(sec => list[sec].map(item => on(sec, item)));
-  const allDone = all.length > 0 && all.every(Boolean);
+  const allDone = swimListDone();
   const omkN = list.omkleden.filter(i => on("omkleden", i)).length;
   const omkDone = list.omkleden.length > 0 && omkN === list.omkleden.length;
   const row = (sec, item, i, sub) => `
-    <div class="check-item${on(sec, item) ? " checked" : ""}${sub ? " ci-sub" : ""}" data-sec="${sec}" data-i="${i}">
-      <div class="box">${on(sec, item) ? icon("check",18) : ""}</div><div class="ci-label">${esc(item)}</div>
-      ${swimEditing ? `<button class="ci-del" data-del="${sec}" data-i="${i}" title="Weghalen" aria-label="${esc(item)} weghalen">${icon("trash",16)}</button>` : ""}
+    <div class="swipe-wrap${sub ? " sw-sub" : ""}">
+      <div class="swipe-bg" aria-hidden="true">${icon("trash",18)}Weghalen</div>
+      <div class="check-item${on(sec, item) ? " checked" : ""}${sub ? " ci-sub" : ""}" data-sec="${sec}" data-i="${i}">
+        <div class="box">${on(sec, item) ? icon("check",18) : ""}</div><div class="ci-label">${esc(item)}</div>
+        ${swimEditing ? `<button class="ci-del" data-del="${sec}" data-i="${i}" title="Weghalen" aria-label="${esc(item)} weghalen">${icon("trash",16)}</button>` : ""}
+      </div>
     </div>`;
   // niet-afgevinkt eerst, afgevinkt onderaan — behalve bij omkleden, dat blijft in vaste volgorde
   const ordered = sec => {
@@ -7776,28 +7938,27 @@ function renderSwimChecklist() {
     if (val == null ? !s.checked[k] : val) s.checked[k] = true; else delete s.checked[k];
     store.setSwimChecklist(s);
   };
-  wrap.querySelectorAll(".check-item[data-sec]").forEach(el => el.onclick = () => {
-    const sec = el.dataset.sec, item = list[sec][parseInt(el.dataset.i)];
-    if (item == null) return;
-    toggle(sec, item);
-    renderSwimChecklist();
+  wrap.querySelectorAll(".check-item[data-sec]").forEach(el => {
+    el.onclick = () => {
+      if (el._swiped) { el._swiped = false; return; }
+      const sec = el.dataset.sec, item = list[sec][parseInt(el.dataset.i)];
+      if (item == null) return;
+      toggle(sec, item);
+      renderSwimChecklist();
+      swimMaybeAdvance();
+    };
+    swimSwipe(el, () => swimRemoveItem(el.dataset.sec, parseInt(el.dataset.i)));
   });
   // het hoofdvinkje zet alle kledingstukken in één keer aan of uit
   const parent = wrap.querySelector("[data-parent]");
   if (parent) parent.onclick = () => {
     list.omkleden.forEach(item => toggle("omkleden", item, !omkDone));
     renderSwimChecklist();
+    swimMaybeAdvance();
   };
   wrap.querySelectorAll("[data-del]").forEach(b => b.onclick = (ev) => {
     ev.stopPropagation();
-    const sec = b.dataset.del, l = store.swimList();
-    const item = l[sec][parseInt(b.dataset.i)];
-    if (item == null) return;
-    l[sec].splice(parseInt(b.dataset.i), 1);
-    store.setSwimList(l);
-    toggle(sec, item, false);
-    renderSwimChecklist();
-    toast(`${item} staat niet meer op je lijst`);
+    swimRemoveItem(b.dataset.del, parseInt(b.dataset.i));
   });
   const add = (sec) => {
     const inp = wrap.querySelector(`[data-add="${sec}"]`);
@@ -7813,7 +7974,7 @@ function renderSwimChecklist() {
   };
   wrap.querySelectorAll("[data-addbtn]").forEach(b => b.onclick = () => add(b.dataset.addbtn));
   wrap.querySelectorAll("[data-add]").forEach(inp => inp.onkeydown = (ev) => { if (ev.key === "Enter") add(inp.dataset.add); });
-  wrap.querySelector("#swim-edit").onclick = () => { swimEditing = !swimEditing; renderSwimChecklist(); };
+  wrap.querySelector("#swim-edit").onclick = () => { swimEditing = !swimEditing; clearTimeout(swimAdvanceTimer); renderSwimChecklist(); };
   wrap.querySelector("#swim-reset").onclick = () => {
     store.setSwimChecklist({ date: todayISO(), checked: {} });
     renderSwimChecklist();
@@ -7824,7 +7985,28 @@ function renderSwimChecklist() {
 function swimDefaults() {
   const all = swimsSorted();
   const last = all[all.length - 1];
-  return { date: todayISO(), meters: last ? last.meters : 1000, pace: last ? last.pace : 150 };
+  const meters = last ? last.meters : 1000, pace = last ? last.pace : 150;
+  // standaard vul je je totale zwemtijd in; de pace rekent de app dan uit
+  return { date: todayISO(), meters, pace, time: last ? swimTime(last) : Math.round(meters / 100 * pace), mode: "tijd" };
+}
+/* Wat je invult is leidend en de ander rekent mee: bij "tijd" volgt de pace uit tijd en
+   afstand, bij "pace" volgt de tijd uit pace en afstand. */
+function swimSync(d) {
+  if (d.mode === "tijd") { if (d.meters > 0 && d.time > 0) d.pace = Math.round(d.time / (d.meters / 100)); }
+  else d.time = Math.round(d.meters / 100 * d.pace);
+}
+/* Een −/+ ingedrukt houden herhaalt de stap: scheelt veel tikken bij de seconden. */
+function holdRepeat(btn, step) {
+  let wait = null, rep = null, held = false;
+  const stop = () => { clearTimeout(wait); clearInterval(rep); };
+  btn.addEventListener("pointerdown", e => {
+    if (e.button > 0) return;
+    held = false; stop();
+    wait = setTimeout(() => { held = true; step(); rep = setInterval(step, 90); }, 450);
+  });
+  ["pointerup", "pointerleave", "pointercancel"].forEach(ev => btn.addEventListener(ev, stop));
+  btn.addEventListener("click", () => { if (held) { held = false; return; } step(); });
+  btn.addEventListener("contextmenu", e => e.preventDefault());
 }
 function renderSwimLog() {
   const box = document.getElementById("swim-log");
@@ -7836,67 +8018,107 @@ function renderSwimLog() {
       <label for="swim-date">Datum</label>
       <input type="date" id="swim-date" value="${esc(d.date)}" max="${todayISO()}" />
       <div class="weight-readout">
-        <div class="wr-val"><span class="wr-num" id="swim-m">${d.meters}</span><span class="wr-unit">m</span></div>
+        <div class="wr-val"><span class="wr-num" id="swim-m"></span><span class="wr-unit">m</span></div>
         <div class="stack-label">afstand · stap 25 m, één baan</div>
       </div>
       <div class="weight-ctrl">
-        <button class="wbtn wmin" data-swim="meters" data-d="-1" aria-label="25 meter minder">${icon("minus",20)}</button>
-        <button class="wbtn wplus" data-swim="meters" data-d="1" aria-label="25 meter meer">${icon("plus",20)}</button>
+        <button class="wbtn wmin" data-swim="meters" data-d="-25" aria-label="25 meter minder">${icon("minus",20)}</button>
+        <button class="wbtn wplus" data-swim="meters" data-d="25" aria-label="25 meter meer">${icon("plus",20)}</button>
       </div>
-      <input type="range" class="weight-slider" data-slider="meters" min="0" max="5000" step="25" value="${Math.min(d.meters, 5000)}" />
-      <div class="weight-readout swim-pace-readout">
-        <div class="wr-val"><span class="wr-num" id="swim-p">${fmtPace(d.pace)}</span><span class="wr-unit">/100 m</span></div>
-        <div class="stack-label">gemiddelde pace · stap 1 sec</div>
+      <input type="range" class="weight-slider" data-slider="meters" min="0" max="5000" step="25" aria-label="Afstand in meters" />
+      <div class="unit-toggle swim-mode" role="group" aria-label="Wat vul je in?">
+        <button type="button" data-mode="tijd">Tijd</button><button type="button" data-mode="pace">Pace</button>
       </div>
-      <div class="weight-ctrl">
-        <button class="wbtn wmin" data-swim="pace" data-d="-1" aria-label="1 seconde sneller">${icon("minus",20)}</button>
-        <button class="wbtn wplus" data-swim="pace" data-d="1" aria-label="1 seconde trager">${icon("plus",20)}</button>
+      <div class="swim-mode-pane" data-for="tijd">
+        <div class="weight-readout swim-pace-readout">
+          <div class="wr-val"><span class="wr-num" id="swim-t"></span><span class="wr-unit">min</span></div>
+          <div class="stack-label">totale zwemtijd · stap 1 min</div>
+        </div>
+        <div class="weight-ctrl">
+          <button class="wbtn wmin" data-swim="time" data-d="-60" aria-label="1 minuut minder">${icon("minus",20)}</button>
+          <button class="wbtn wplus" data-swim="time" data-d="60" aria-label="1 minuut meer">${icon("plus",20)}</button>
+        </div>
+        <div class="swim-secs">
+          <button type="button" class="swim-sbtn" data-swim="time" data-d="-1" aria-label="1 seconde minder">${icon("minus",16)}</button>
+          <span>seconden</span>
+          <button type="button" class="swim-sbtn" data-swim="time" data-d="1" aria-label="1 seconde meer">${icon("plus",16)}</button>
+        </div>
+        <input type="range" class="weight-slider" data-slider="tmin" min="0" max="120" step="1" aria-label="Zwemtijd in minuten" />
       </div>
-      <input type="range" class="weight-slider" data-slider="pace" min="60" max="300" step="1" value="${Math.min(Math.max(d.pace, 60), 300)}" />
-      <div class="swim-dur" id="swim-dur"></div>
+      <div class="swim-mode-pane" data-for="pace">
+        <div class="weight-readout swim-pace-readout">
+          <div class="wr-val"><span class="wr-num" id="swim-p"></span><span class="wr-unit">/100 m</span></div>
+          <div class="stack-label">gemiddelde pace · stap 1 sec</div>
+        </div>
+        <div class="weight-ctrl">
+          <button class="wbtn wmin" data-swim="pace" data-d="-1" aria-label="1 seconde sneller">${icon("minus",20)}</button>
+          <button class="wbtn wplus" data-swim="pace" data-d="1" aria-label="1 seconde trager">${icon("plus",20)}</button>
+        </div>
+        <input type="range" class="weight-slider" data-slider="pace" min="60" max="300" step="1" aria-label="Pace per 100 meter" />
+      </div>
+      <div class="swim-dur swim-calc" id="swim-calc" aria-live="polite"></div>
       <button class="btn full" id="swim-save">${icon("flag",20)}Zwembeurt opslaan</button>
     </div>`;
+  const q = sel => box.querySelector(sel);
   const paint = () => {
-    box.querySelector("#swim-m").textContent = d.meters;
-    box.querySelector("#swim-p").textContent = fmtPace(d.pace);
-    box.querySelector('[data-slider="meters"]').value = Math.min(d.meters, 5000);
-    box.querySelector('[data-slider="pace"]').value = Math.min(Math.max(d.pace, 60), 300);
-    box.querySelector("#swim-dur").textContent = d.meters > 0
-      ? `Ongeveer ${swimMinutes(d)} minuten in het water` : "Zet de afstand op je aantal meters";
+    q("#swim-m").textContent = d.meters;
+    q("#swim-t").textContent = fmtClock(d.time);
+    q("#swim-p").textContent = fmtPace(d.pace);
+    q('[data-slider="meters"]').value = Math.min(d.meters, 5000);
+    q('[data-slider="tmin"]').value = Math.min(Math.floor(d.time / 60), 120);
+    q('[data-slider="pace"]').value = Math.min(Math.max(d.pace, 60), 300);
+    box.querySelectorAll("[data-mode]").forEach(b => {
+      const act = b.dataset.mode === d.mode;
+      b.classList.toggle("active", act);
+      b.setAttribute("aria-pressed", String(act));
+    });
+    box.querySelectorAll("[data-for]").forEach(p => { p.hidden = p.dataset.for !== d.mode; });
+    q("#swim-calc").innerHTML = !(d.meters > 0) ? "Zet de afstand op je aantal meters"
+      : d.mode === "tijd"
+        ? (d.time > 0 ? `Je pace: <b>${fmtPace(d.pace)}</b> /100 m` : "Zet de tijd op je totale zwemtijd")
+        : `Je zwemtijd: <b>${fmtClock(d.time)}</b>`;
   };
+  const LIMITS = { meters: [0, 20000], time: [0, 36000], pace: [30, 600] };
   const set = (k, v) => {
-    d[k] = k === "meters" ? Math.max(0, Math.min(20000, Math.round(v / 25) * 25)) : Math.max(30, Math.min(600, Math.round(v)));
+    const [lo, hi] = LIMITS[k];
+    d[k] = Math.max(lo, Math.min(hi, k === "meters" ? Math.round(v / 25) * 25 : Math.round(v)));
+    swimSync(d);
     paint();
   };
-  box.querySelectorAll("[data-swim]").forEach(b => b.onclick = () => {
-    const k = b.dataset.swim;
-    set(k, d[k] + parseInt(b.dataset.d) * (k === "meters" ? 25 : 1));
+  box.querySelectorAll("[data-swim]").forEach(b => holdRepeat(b, () => set(b.dataset.swim, d[b.dataset.swim] + parseInt(b.dataset.d))));
+  box.querySelectorAll("[data-slider]").forEach(sl => sl.oninput = () => {
+    const v = parseFloat(sl.value);
+    // de schuif zet de minuten; de seconden die je al had blijven staan
+    if (sl.dataset.slider === "tmin") set("time", v * 60 + d.time % 60);
+    else set(sl.dataset.slider, v);
   });
-  box.querySelectorAll("[data-slider]").forEach(sl => sl.oninput = () => set(sl.dataset.slider, parseFloat(sl.value)));
-  box.querySelector("#swim-date").onchange = (ev) => {
+  box.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { d.mode = b.dataset.mode; paint(); });
+  q("#swim-date").onchange = (ev) => {
     const v = ev.target.value;
     d.date = v && v <= todayISO() ? v : todayISO();
     ev.target.value = d.date;
   };
-  box.querySelector("#swim-save").onclick = saveSwim;
+  q("#swim-save").onclick = saveSwim;
   paint();
 }
 function saveSwim() {
   const d = swimDraft;
-  if (!d || !(d.meters > 0) || !(d.pace > 0)) { toast("Zet eerst je afstand op het aantal meters"); return; }
+  if (!d || !(d.meters > 0)) { toast("Zet eerst je afstand op het aantal meters"); return; }
+  if (!(d.time > 0) || !(d.pace > 0)) { toast("Vul eerst je zwemtijd of je pace in"); return; }
+  swimSync(d);
   const date = d.date && d.date <= todayISO() ? d.date : todayISO();
   const before = swimRecords();
   const now = new Date().toISOString();
   // alleen de datum is bekend; voor vandaag is "nu" een goede schatting voor het spierherstel
-  const swim = { id: uuid(), date, meters: d.meters, pace: d.pace, savedAt: now, endedAt: date === todayISO() ? now : date + "T12:00:00" };
+  const swim = { id: uuid(), date, meters: d.meters, pace: Math.round(d.pace), time: Math.round(d.time), savedAt: now, endedAt: date === todayISO() ? now : date + "T12:00:00" };
   const all = store.swims(); all.push(swim); store.setSwims(all);
   incentiveAddStar(); // elke zwembeurt telt richting je beloning
   const pr = { dist: !!before && swim.meters > before.longest.meters, pace: !!before && swim.pace < before.fastest.pace };
   swimDraft = null;
+  swimJustSaved = { id: swim.id, pr };
+  setSwimTab("stats");
   celebrate();
   voiceCoach.speak(`Zwembeurt opgeslagen: ${swim.meters} meter.${pr.dist ? " Je langste ooit!" : ""}${pr.pace ? " En je snelste pace!" : ""} Sterk gezwommen!`, { interrupt: true });
-  renderSwim();
-  showSwimSummary(swim, pr);
 }
 
 /* ---------- het bord na het opslaan ---------- */
@@ -7943,22 +8165,19 @@ function swimBoardHtml(fin, opts) {
       <div class="row">Pace vorige keer: <b>${fmtPace(prev.pace)} /100 m</b> ${paceTag(prev.pace)}</div>` : ""}
     </div>` : `<div class="ss-sub" style="margin-top:8px;">Je eerste zwembeurt staat op het bord. Vanaf nu zie je hier hoe je vooruitgaat!</div>`}`;
 }
-let summaryAfterClose = null; // eenmalige vervolgstap na het sluiten van het bord
-function showSwimSummary(fin, pr) {
-  const box = document.getElementById("summary-content");
-  const modal = document.getElementById("summary-modal");
-  if (!box || !modal) return;
-  const closeBtn = document.getElementById("summary-close");
-  if (closeBtn) closeBtn.innerHTML = icon("chart",18) + "Bekijk je voortgang";
-  const titel = modal.querySelector("h3");
-  if (titel) titel.textContent = "Zwembeurt opgeslagen!";
-  summaryToast = "";
-  summaryAfterClose = () => {
-    const el = document.getElementById("swim-stats-title");
-    if (el && isView("swim")) setTimeout(() => el.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
-  };
-  box.innerHTML = swimBoardHtml(fin, { ster: true, pr });
-  modal.classList.add("show");
+/* Het bord van de zwembeurt die je net opsloeg, bovenaan de stats. Kom je later terug,
+   dan staan alleen je grafieken en records er. */
+function renderSwimBoard() {
+  const box = document.getElementById("swim-board");
+  if (!box) return;
+  const fin = swimJustSaved && store.swims().find(s => s.id === swimJustSaved.id);
+  if (!fin) { swimJustSaved = null; box.innerHTML = ""; return; }
+  box.innerHTML = `
+    <div class="card swim-board">
+      <div class="swim-board-title">${icon("check",18)}Zwembeurt opgeslagen!</div>
+      ${swimBoardHtml(fin, { ster: true, pr: swimJustSaved.pr })}
+    </div>
+    <div class="section-title">Voortgang</div>`;
   scrollSummaryBars(box);
 }
 
@@ -7968,7 +8187,9 @@ function renderSwimStats() {
   if (!wrap) return;
   const all = swimsSorted();
   if (!all.length) {
-    wrap.innerHTML = `<div class="empty-state">Nog geen zwembeurten. Vul na het zwemmen je afstand en pace in, dan zie je hier je voortgang.</div>`;
+    wrap.innerHTML = `<div class="empty-state">Nog geen zwembeurten. Vul na het zwemmen je afstand en je tijd in, dan zie je hier je voortgang.</div>
+      <button class="btn full" id="swim-to-log" style="margin-top:12px;">${icon("clock",18)}Zwembeurt invullen</button>`;
+    wrap.querySelector("#swim-to-log").onclick = () => setSwimTab("invullen");
     return;
   }
   const rec = swimRecords(all);
@@ -8010,7 +8231,7 @@ function renderSwimStats() {
     <div class="section-title">Je zwembeurten</div>
     <div class="card swim-hist">${all.slice().reverse().map(s => `
       <div class="swim-hist-row">
-        <div class="sh-main"><span><b>${s.meters} m</b> · ${fmtPace(s.pace)} /100 m</span><span class="sh-date">${esc(fmtNice(s.date))}</span></div>
+        <div class="sh-main"><span><b>${s.meters} m</b> in ${s.time > 0 ? "" : "ca. "}${fmtClock(swimTime(s))}</span><span class="sh-date">${esc(fmtNice(s.date))} · ${fmtPace(s.pace)} /100 m</span></div>
         <button class="sh-del" data-del-swim="${esc(s.id)}" title="Zwembeurt verwijderen" aria-label="Zwembeurt van ${esc(fmtNice(s.date))} verwijderen">${icon("trash",16)}</button>
       </div>`).join("")}
     </div>`;
@@ -8031,10 +8252,12 @@ function renderSwimStats() {
     });
   });
 }
+/* Alleen het open tabje wordt opgebouwd: grafieken in een verborgen paneel kunnen niet meten. */
 function renderSwim() {
-  renderSwimChecklist();
-  renderSwimLog();
-  renderSwimStats();
+  renderSwimTabs();
+  if (swimTab === "lijst") renderSwimChecklist();
+  else if (swimTab === "invullen") renderSwimLog();
+  else { renderSwimBoard(); renderSwimStats(); }
 }
 document.getElementById("open-swim").addEventListener("click", () => route("swim"));
 

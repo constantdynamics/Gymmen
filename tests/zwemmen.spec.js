@@ -166,70 +166,275 @@ test.describe('Zwemmen: de afvinklijst', () => {
   });
 });
 
-test.describe('Zwemmen: invullen en voortgang', () => {
-  test('afstand per 25 m en pace per seconde; zonder geschiedenis 1000 m en 2:30', async ({ page }) => {
+test.describe('Zwemmen: swipen om weg te halen', () => {
+  /** Sleept een item met de muis naar rechts (pointer events, net als een vinger). */
+  async function swipe(page, loc, dist) {
+    await loc.scrollIntoViewIfNeeded();
+    const b = await loc.boundingBox();
+    const y = b.y + b.height / 2;
+    await page.mouse.move(b.x + 20, y);
+    await page.mouse.down();
+    for (let i = 1; i <= 10; i++) await page.mouse.move(b.x + 20 + dist * i / 10, y);
+    await page.mouse.up();
+  }
+
+  test('ver genoeg naar rechts haalt het weg; ongedaan maken zet het terug op zijn plek, met vinkje', async ({ page }) => {
+    const errors = await openApp(page);
+    await openSwim(page);
+    await item(page, 'mee', 'Zwembril').click();
+    await expect(item(page, 'mee', 'Zwembril')).toHaveClass(/checked/);
+    await swipe(page, item(page, 'mee', 'Zwembril'), 200);
+    await expect(item(page, 'mee', 'Zwembril')).toHaveCount(0);
+    expect(await page.evaluate(() => store.swimList().mee)).not.toContain('Zwembril');
+    await expect(page.locator('#toast')).toHaveClass(/show/);
+    await expect(page.locator('#toast')).toContainText('Zwembril staat niet meer op je lijst');
+    await page.click('#toast .toast-act');
+    await expect(item(page, 'mee', 'Zwembril')).toHaveCount(1);
+    await expect(item(page, 'mee', 'Zwembril')).toHaveClass(/checked/);
+    const l = await page.evaluate(() => store.swimList().mee);
+    expect(l.indexOf('Zwembril')).toBe(3);
+    expect(errors).toEqual([]);
+  });
+
+  test('een korte veeg veert terug en vinkt niets af; een tik vinkt wel af', async ({ page }) => {
+    await openApp(page);
+    await openSwim(page);
+    const sl = item(page, 'mee', 'Slippers');
+    await swipe(page, sl, 50);
+    await expect(sl).toHaveCount(1);
+    await expect(sl).not.toHaveClass(/checked/);
+    await expect(sl).not.toHaveClass(/swiping/);
+    expect(await sl.evaluate(el => el.style.transform)).toBe('');
+    await sl.click();
+    await expect(sl).toHaveClass(/checked/);
+  });
+
+  test('ook kledingstukken bij omkleden zijn weg te vegen, en de prullenbak blijft werken', async ({ page }) => {
+    await openApp(page);
+    await openSwim(page);
+    await swipe(page, item(page, 'omkleden', 'Mogans'), 200);
+    await expect(item(page, 'omkleden', 'Mogans')).toHaveCount(0);
+    await expect(page.locator('#swim-checklist [data-parent="omkleden"] .ci-count')).toHaveText('0/3');
+    await page.click('#swim-edit');
+    await item(page, 'doen', 'Trouwring thuis').locator('.ci-del').click();
+    await expect(item(page, 'doen', 'Trouwring thuis')).toHaveCount(0);
+    await expect(page.locator('#toast .toast-act')).toBeVisible();
+  });
+});
+
+test.describe('Zwemmen: van paklijst naar invullen naar stats', () => {
+  /** Vinkt alles af behalve één item uit "mee". */
+  async function allButOne(page, keep) {
+    await page.evaluate(k => {
+      const l = store.swimList(), checked = {};
+      SWIM_SECTIONS.forEach(sec => l[sec].forEach(i => { if (!(sec === 'mee' && i === k)) checked[swimKey(sec, i)] = true; }));
+      store.setSwimChecklist({ date: todayISO(), checked });
+      renderSwimChecklist();
+    }, keep);
+  }
+
+  test('het laatste vinkje geeft good to go, en na drie tellen sta je op invullen', async ({ page }) => {
     await openApp(page);
     await page.evaluate(() => store.setSwims([]));
     await openSwim(page);
-    await expect(page.locator('#swim-m')).toHaveText('1000');
-    await expect(page.locator('#swim-p')).toHaveText('2:30');
-    await expect(page.locator('#swim-date')).toHaveValue(daysAgo(0));
-    await page.locator('[data-swim="meters"][data-d="1"]').click();
-    await page.locator('[data-swim="meters"][data-d="1"]').click();
-    await page.locator('[data-swim="pace"][data-d="-1"]').click();
-    await expect(page.locator('#swim-m')).toHaveText('1050');
-    await expect(page.locator('#swim-p')).toHaveText('2:29');
-    await expect(page.locator('#swim-dur')).toHaveText('Ongeveer 26 minuten in het water');
+    await expect(page.locator('#swim-tabs [data-swimtab]')).toHaveText(['Paklijst', 'Invullen', 'Stats']);
+    await expect(page.locator('#swim-tabs .active')).toHaveText('Paklijst');
+    await allButOne(page, 'Sokken');
+    await item(page, 'mee', 'Sokken').click();
+    await expect(page.locator('#swim-checklist .goodtogo')).toHaveText("You're good to go!");
+    await page.waitForTimeout(2200);
+    await expect(page.locator('#swim-pane-lijst')).toBeVisible();
+    await expect(page.locator('#swim-pane-invullen')).toBeVisible({ timeout: 2500 });
+    await expect(page.locator('#swim-pane-lijst')).toBeHidden();
+    await expect(page.locator('#swim-tabs .active')).toHaveText('Invullen');
   });
 
-  test('opslaan bewaart de zwembeurt, geeft een ster en toont het bord', async ({ page }) => {
+  test('binnen die drie tellen iets uitvinken houdt je op de paklijst', async ({ page }) => {
+    await openApp(page);
+    await page.evaluate(() => store.setSwims([]));
+    await openSwim(page);
+    await allButOne(page, 'Sokken');
+    await item(page, 'mee', 'Sokken').click();
+    await page.waitForTimeout(800);
+    await item(page, 'mee', 'Sokken').click();
+    await page.waitForTimeout(3200);
+    await expect(page.locator('#swim-pane-lijst')).toBeVisible();
+    await expect(page.locator('#swim-tabs .active')).toHaveText('Paklijst');
+  });
+
+  test('zelf het tabje paklijst kiezen springt niet vanzelf weg', async ({ page }) => {
+    await openApp(page);
+    await page.evaluate(() => store.setSwims([]));
+    await openSwim(page);
+    await allButOne(page, 'Sokken');
+    await item(page, 'mee', 'Sokken').click();
+    await page.click('[data-swimtab="stats"]');
+    await page.click('[data-swimtab="lijst"]');
+    await page.waitForTimeout(3400);
+    await expect(page.locator('#swim-pane-lijst')).toBeVisible();
+    await expect(page.locator('#swim-checklist .goodtogo')).toBeVisible();
+  });
+
+  test('openen met een volle paklijst gaat ook vanzelf door; vandaag al gezwommen opent op de stats', async ({ page }) => {
+    await openApp(page);
+    await page.evaluate(() => store.setSwims([]));
+    await allButOne(page, '__geen__');
+    await openSwim(page);
+    await expect(page.locator('#swim-tabs .active')).toHaveText('Paklijst');
+    await expect(page.locator('#swim-tabs .active')).toHaveText('Invullen', { timeout: 4500 });
+    // een zwembeurt van vandaag: dan begin je op je stats
+    await page.evaluate(() => store.setSwims([{ id: 't', date: todayISO(), meters: 1000, pace: 150, savedAt: new Date().toISOString() }]));
+    await goto(page, 'home');
+    await openSwim(page);
+    await expect(page.locator('#swim-tabs .active')).toHaveText('Stats');
+    await expect(page.locator('#swim-pane-stats')).toBeVisible();
+    // van gisteren telt niet
+    await page.evaluate(() => store.setSwims([{ id: 'y', date: new Date(Date.now() - 86400000).toISOString().slice(0, 10), meters: 1000, pace: 150, savedAt: new Date().toISOString() }]));
+    await page.evaluate(() => { const s = store.swimChecklist(); s.checked = {}; store.setSwimChecklist(s); });
+    await goto(page, 'home');
+    await openSwim(page);
+    await expect(page.locator('#swim-tabs .active')).toHaveText('Paklijst');
+  });
+
+  test('de tellers op de zwemrij op Home openen meteen je stats', async ({ page }) => {
+    await openApp(page);
+    await seedSwims(page, [[9, 800, 160], [4, 1200, 150]]);
+    await page.evaluate(() => renderHome());
+    await page.locator('.hero-row.row-swim .hero-count').first().click();
+    await expect(page.locator('.view.active')).toHaveAttribute('id', 'view-swim');
+    await expect(page.locator('#swim-tabs .active')).toHaveText('Stats');
+    await expect(page.locator('.swim-hist-row')).toHaveCount(2);
+  });
+});
+
+test.describe('Zwemmen: invullen en voortgang', () => {
+  async function openLog(page) {
+    await openSwim(page);
+    await page.click('[data-swimtab="invullen"]');
+    await expect(page.locator('#swim-pane-invullen')).toBeVisible();
+  }
+
+  test('standaard vul je de totale tijd in en rekent de app je pace uit', async ({ page }) => {
+    await openApp(page);
+    await page.evaluate(() => store.setSwims([]));
+    await openLog(page);
+    // zonder geschiedenis: 1000 m in 25:00, dus 2:30 per 100 m
+    await expect(page.locator('#swim-m')).toHaveText('1000');
+    await expect(page.locator('#swim-t')).toHaveText('25:00');
+    await expect(page.locator('[data-mode="tijd"]')).toHaveClass(/active/);
+    await expect(page.locator('#swim-p')).toBeHidden();
+    await expect(page.locator('#swim-calc')).toHaveText('Je pace: 2:30 /100 m');
+    await expect(page.locator('#swim-date')).toHaveValue(daysAgo(0));
+    // minuten met de grote knoppen, seconden met de kleine
+    await page.locator('[data-swim="time"][data-d="-60"]').click();
+    await page.locator('[data-swim="time"][data-d="-60"]').click();
+    for (let i = 0; i < 3; i++) await page.locator('[data-swim="time"][data-d="1"]').click();
+    await expect(page.locator('#swim-t')).toHaveText('23:03');
+    await expect(page.locator('#swim-calc')).toHaveText('Je pace: 2:18 /100 m');
+    // meer meters in dezelfde tijd: de tijd blijft staan, de pace wordt sneller
+    await page.locator('[data-swim="meters"][data-d="25"]').click();
+    await page.locator('[data-swim="meters"][data-d="25"]').click();
+    await expect(page.locator('#swim-m')).toHaveText('1050');
+    await expect(page.locator('#swim-t')).toHaveText('23:03');
+    await expect(page.locator('#swim-calc')).toHaveText('Je pace: 2:12 /100 m');
+    // de schuif zet de minuten en laat je seconden staan
+    await page.locator('[data-slider="tmin"]').evaluate(el => { el.value = '30'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+    await expect(page.locator('#swim-t')).toHaveText('30:03');
+  });
+
+  test('omschakelen naar pace: dan reken je de tijd uit', async ({ page }) => {
+    await openApp(page);
+    await page.evaluate(() => store.setSwims([]));
+    await openLog(page);
+    await page.click('[data-mode="pace"]');
+    await expect(page.locator('[data-mode="pace"]')).toHaveClass(/active/);
+    await expect(page.locator('#swim-t')).toBeHidden();
+    await expect(page.locator('#swim-p')).toHaveText('2:30');
+    await expect(page.locator('#swim-calc')).toHaveText('Je zwemtijd: 25:00');
+    await page.locator('[data-swim="pace"][data-d="-1"]').click();
+    await expect(page.locator('#swim-p')).toHaveText('2:29');
+    await expect(page.locator('#swim-calc')).toHaveText('Je zwemtijd: 24:50');
+    await page.locator('[data-swim="meters"][data-d="25"]').click();
+    await page.locator('[data-swim="meters"][data-d="25"]').click();
+    await expect(page.locator('#swim-calc')).toHaveText('Je zwemtijd: 26:05');
+    // terug naar tijd: die neemt de uitgerekende tijd over
+    await page.click('[data-mode="tijd"]');
+    await expect(page.locator('#swim-t')).toHaveText('26:05');
+    await expect(page.locator('#swim-calc')).toHaveText('Je pace: 2:29 /100 m');
+  });
+
+  test('opslaan bewaart afstand, pace en tijd, geeft een ster en brengt je naar de stats met het bord', async ({ page }) => {
     await openApp(page);
     await seedSwims(page, [[9, 800, 160], [4, 1000, 152]]);
     const stars = await page.evaluate(() => store.incentives().stars || 0);
-    await openSwim(page);
+    await openLog(page);
     // het invulblok begint bij je vorige keer
     await expect(page.locator('#swim-m')).toHaveText('1000');
-    await expect(page.locator('#swim-p')).toHaveText('2:32');
-    await page.locator('[data-swim="meters"][data-d="1"]').click();
-    await page.locator('[data-swim="pace"][data-d="-1"]').click();
+    await expect(page.locator('#swim-t')).toHaveText('25:20');
+    await page.locator('[data-swim="meters"][data-d="25"]').click();
+    await page.locator('[data-swim="time"][data-d="-60"]').click();
+    await expect(page.locator('#swim-calc')).toHaveText('Je pace: 2:22 /100 m');
     await page.click('#swim-save');
-    await expect(page.locator('#summary-modal.show')).toHaveCount(1);
-    await expect(page.locator('#summary-modal h3')).toHaveText('Zwembeurt opgeslagen!');
-    await expect(page.locator('#summary-content .ss-kg')).toHaveText('1025 m');
-    await expect(page.locator('#summary-content .swim-pr-line')).toContainText('langste afstand');
-    await expect(page.locator('#summary-content .swim-pr-line')).toContainText('snelste pace');
-    await expect(page.locator('#summary-content .ss-bar')).toHaveCount(3);
-    await expect(page.locator('#summary-content .ss-legend')).toContainText('Vorige keer: 1000 m');
-    await expect(page.locator('#summary-content .ss-legend')).toContainText('1 s sneller');
+    await expect(page.locator('#summary-modal.show')).toHaveCount(0);
+    await expect(page.locator('#swim-tabs .active')).toHaveText('Stats');
+    await expect(page.locator('#swim-pane-stats')).toBeVisible();
+    const board = page.locator('#swim-board');
+    await expect(board.locator('.swim-board-title')).toHaveText('Zwembeurt opgeslagen!');
+    await expect(board.locator('.ss-kg')).toHaveText('1025 m');
+    await expect(board.locator('.swim-pr-line')).toContainText('langste afstand');
+    await expect(board.locator('.swim-pr-line')).toContainText('snelste pace');
+    await expect(board.locator('.ss-bar')).toHaveCount(3);
+    await expect(board.locator('.ss-legend')).toContainText('Vorige keer: 1000 m');
+    await expect(board.locator('.ss-legend')).toContainText('10 s sneller');
+    await expect(board.locator('.inc-summary')).toContainText('Ster verdiend');
+    // de grafieken staan eronder
+    await expect(page.locator('.swim-dist .wave-bar')).toHaveCount(3);
+    await expect(page.locator('.swim-hist-row').first()).toContainText('1025 m in 24:20');
     const saved = await page.evaluate(() => store.swims().slice(-1)[0]);
-    expect(saved).toMatchObject({ date: daysAgo(0), meters: 1025, pace: 151 });
+    expect(saved).toMatchObject({ date: daysAgo(0), meters: 1025, pace: 142, time: 1460 });
     expect(await page.evaluate(() => store.incentives().stars)).toBe(stars + 1);
-    // sluiten brengt je naar je voortgang
-    await page.click('#summary-close');
-    await page.waitForTimeout(900);
-    const top = await page.locator('#swim-stats-title').evaluate(el => el.getBoundingClientRect().top);
-    expect(top).toBeLessThan(200);
+    // later terugkomen: wel je stats (vandaag gezwommen), maar niet meer het bord
+    await goto(page, 'home');
+    await openSwim(page);
+    await expect(page.locator('#swim-tabs .active')).toHaveText('Stats');
+    await expect(page.locator('#swim-board .swim-board-title')).toHaveCount(0);
+    await expect(page.locator('.swim-dist .wave-bar')).toHaveCount(3);
   });
 
   test('een eerdere zwembeurt invullen met een andere datum', async ({ page }) => {
     await openApp(page);
     await page.evaluate(() => store.setSwims([]));
-    await openSwim(page);
+    await openLog(page);
     await page.fill('#swim-date', daysAgo(3));
     await page.locator('#swim-date').dispatchEvent('change');
     await page.click('#swim-save');
-    await page.click('#summary-close');
     expect(await page.evaluate(() => store.swims()[0].date)).toBe(daysAgo(3));
     await goto(page, 'home');
     await expect(page.locator('.hero-row.row-swim .wait-val')).toHaveText('3');
     // een datum in de toekomst kan niet
-    await openSwim(page);
+    await openLog(page);
     await page.fill('#swim-date', '2999-01-01');
     await page.locator('#swim-date').dispatchEvent('change');
     await expect(page.locator('#swim-date')).toHaveValue(daysAgo(0));
   });
 
-  test('voortgang: afstand- en pace-grafiek, records en je zwembeurten', async ({ page }) => {
+  test('zonder afstand of zonder tijd sla je niets op', async ({ page }) => {
+    await openApp(page);
+    await page.evaluate(() => store.setSwims([]));
+    await openLog(page);
+    await page.locator('[data-slider="tmin"]').evaluate(el => { el.value = '0'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+    await expect(page.locator('#swim-t')).toHaveText('0:00');
+    await expect(page.locator('#swim-calc')).toHaveText('Zet de tijd op je totale zwemtijd');
+    await page.click('#swim-save');
+    await expect(page.locator('#toast')).toContainText('Vul eerst je zwemtijd of je pace in');
+    await page.locator('[data-slider="meters"]').evaluate(el => { el.value = '0'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+    await page.click('#swim-save');
+    await expect(page.locator('#toast')).toContainText('Zet eerst je afstand');
+    expect(await page.evaluate(() => store.swims().length)).toBe(0);
+    await expect(page.locator('#swim-pane-invullen')).toBeVisible();
+  });
+
+  test('voortgang: afstand- en pace-grafiek, records en je zwembeurten met hun tijd', async ({ page }) => {
     await openApp(page);
     // dezelfde week: 0 en 1 dag geleden kunnen in verschillende weken vallen, dus vaste datums
     await page.evaluate(() => {
@@ -237,10 +442,11 @@ test.describe('Zwemmen: invullen en voortgang', () => {
         { id: 'a', date: '2026-09-01', meters: 800, pace: 160, savedAt: '2026-09-01T10:00:00Z' },
         { id: 'b', date: '2026-09-03', meters: 1200, pace: 155, savedAt: '2026-09-03T10:00:00Z' },
         { id: 'c', date: '2026-09-15', meters: 1000, pace: 140, savedAt: '2026-09-15T10:00:00Z' },
-        { id: 'd', date: '2026-10-02', meters: 900, pace: 150, savedAt: '2026-10-02T10:00:00Z' },
+        { id: 'd', date: '2026-10-02', meters: 900, pace: 150, time: 1355, savedAt: '2026-10-02T10:00:00Z' },
       ]);
     });
     await openSwim(page);
+    await page.click('[data-swimtab="stats"]');
     await expect(page.locator('.swim-dist .wave-bar')).toHaveCount(4);
     await expect(page.locator('.swim-pace .wave-bar')).toHaveCount(4);
     // ster op de langste afstand en op de snelste pace
@@ -254,21 +460,28 @@ test.describe('Zwemmen: invullen en voortgang', () => {
     expect(recs.map(s => s.trim())).toEqual(['1200 m', '2:20 /100 m', '2000 m', '3000 m']);
     await expect(page.locator('#swim-stats .rec-row').nth(2).locator('.rec-date')).toHaveText('week van maandag 31 aug');
     await expect(page.locator('#swim-stats .rec-row').nth(3).locator('.rec-date')).toHaveText('september 2026');
-    // geschiedenis: nieuwste bovenaan, verwijderen vraagt eerst
+    // geschiedenis: nieuwste bovenaan, met de tijd; oudere zonder tijd krijgen een schatting
     await expect(page.locator('.swim-hist-row')).toHaveCount(4);
-    await expect(page.locator('.swim-hist-row').first()).toContainText('900 m');
+    await expect(page.locator('.swim-hist-row').first().locator('.sh-main > span').first()).toHaveText('900 m in 22:35');
+    await expect(page.locator('.swim-hist-row').first().locator('.sh-date')).toContainText('2:30 /100 m');
+    await expect(page.locator('.swim-hist-row').nth(1).locator('.sh-main > span').first()).toHaveText('1000 m in ca. 23:20');
+    // verwijderen vraagt eerst
     await page.locator('.swim-hist-row').first().locator('.sh-del').click();
     await expect(page.locator('#modal-title')).toHaveText('Zwembeurt verwijderen?');
     await page.click('#modal-confirm');
     await expect(page.locator('.swim-hist-row')).toHaveCount(3);
+    await expect(page.locator('#swim-tabs .active')).toHaveText('Stats');
     expect(await page.evaluate(() => store.swims().map(s => s.id))).toEqual(['a', 'b', 'c']);
   });
 
-  test('zonder zwembeurten staat er een nette lege melding', async ({ page }) => {
+  test('zonder zwembeurten staat er een nette lege melding met een knop naar invullen', async ({ page }) => {
     await openApp(page);
     await page.evaluate(() => store.setSwims([]));
     await openSwim(page);
+    await page.click('[data-swimtab="stats"]');
     await expect(page.locator('#swim-stats .empty-state')).toContainText('Nog geen zwembeurten');
+    await page.click('#swim-to-log');
+    await expect(page.locator('#swim-tabs .active')).toHaveText('Invullen');
   });
 
   test('export, import, wissen en cloud-sync kennen de zwemdata', async ({ page }) => {
@@ -284,26 +497,36 @@ test.describe('Zwemmen: invullen en voortgang', () => {
     expect(data.swimList.mee).toContain('Zwembril');
   });
 
-  test('geen glyphs en niets breder dan 360 px op het zwemscherm', async ({ page }) => {
+  test('geen glyphs en niets breder dan 360 px, op alle drie de tabjes', async ({ page }) => {
     await openApp(page);
     await seedSwims(page, [[30, 750, 165], [16, 1000, 158], [4, 1000, 152]]);
     await openSwim(page);
-    await page.click('#swim-edit');
-    expect(await visibleGlyphs(page)).toEqual([]);
-    const r = await page.evaluate(() => {
-      const over = [];
-      document.querySelectorAll('#view-swim *').forEach(el => {
-        if (!el.offsetParent) return;
-        for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
-          const ox = getComputedStyle(p).overflowX;
-          if ((ox === 'auto' || ox === 'scroll') && p.scrollWidth > p.clientWidth + 1) return;
-        }
-        const b = el.getBoundingClientRect();
-        if (b.right > 361 || b.left < -1) over.push((el.id || el.className || el.tagName).toString().slice(0, 40));
+    const check = async () => {
+      expect(await visibleGlyphs(page)).toEqual([]);
+      const r = await page.evaluate(() => {
+        const over = [];
+        document.querySelectorAll('#view-swim *').forEach(el => {
+          if (!el.offsetParent) return;
+          for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+            const ox = getComputedStyle(p).overflowX;
+            if ((ox === 'auto' || ox === 'scroll' || ox === 'hidden') && p.scrollWidth > p.clientWidth + 1) return;
+          }
+          const b = el.getBoundingClientRect();
+          if (b.right > 361 || b.left < -1) over.push((el.id || el.className || el.tagName).toString().slice(0, 40));
+        });
+        return { w: document.documentElement.scrollWidth, over };
       });
-      return { w: document.documentElement.scrollWidth, over };
-    });
-    expect(r.w).toBeLessThanOrEqual(360);
-    expect(r.over).toEqual([]);
+      expect(r.w).toBeLessThanOrEqual(360);
+      expect(r.over).toEqual([]);
+    };
+    await page.click('#swim-edit');
+    await check();
+    await page.click('[data-swimtab="invullen"]');
+    await check();
+    await page.click('[data-mode="pace"]');
+    await check();
+    await page.click('#swim-save');
+    await expect(page.locator('#swim-board .ss-kg')).toBeVisible();
+    await check();
   });
 });

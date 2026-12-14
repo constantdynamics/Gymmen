@@ -95,10 +95,10 @@ De huidige stijl is "synthwave/neon": donkere achtergronden, felle glow-kleuren,
 - Checklist-items met vinkjes (reset dagelijks), "Vinkjes nu wissen"
 
 ### 4.10b Zwemmen (`#view-swim`)
-- Afvinklijst **Doen** (Omkleden met een vinkje per kledingstuk dat vanzelf aangaat als ze allemaal af zijn, trouwring thuis) en **Mee**; elke dag weer leeg, knop "Vinkjes wissen", en via "Lijst aanpassen" items toevoegen of weghalen
-- **Zwembeurt invullen**: datum (standaard vandaag, ook eerder), afstand als groot cijfer met −/+ per 25 m en slider, gemiddelde pace per 100 m met −/+ per seconde en slider, "ongeveer x minuten in het water", knop "Zwembeurt opslaan"
-- Na opslaan het samenvattingsbord in meters (balken, lijnen gemiddeld / 30 dagen / vorige keer, pace-verschil met vorige keer, records-regel, ster)
-- **Voortgang**: grafiek afstand per zwembeurt, grafiek pace per zwembeurt (hogere balk = sneller), records (langste afstand, snelste pace, meeste meters in een week en in een maand) en de lijst met zwembeurten (verwijderen kan)
+- Drie tabjes bovenaan: **Paklijst · Invullen · Stats**. De flow springt vanzelf door, met de tabjes kun je altijd terug. Bij openen: stats als er vandaag al een zwembeurt is ingevuld, anders de paklijst
+- **Paklijst**: **Doen** (Omkleden met een vinkje per kledingstuk dat vanzelf aangaat als ze allemaal af zijn, trouwring thuis) en **Mee**; elke dag weer leeg, knop "Vinkjes wissen", via "Lijst aanpassen" items toevoegen of weghalen. Een item naar rechts vegen haalt het weg (rode laag "Weghalen"), met "Ongedaan maken" in de melding. Alles af: "You're good to go!" en na 3 seconden door naar Invullen (niet als je zelf het tabje Paklijst kiest)
+- **Invullen**: datum (standaard vandaag, ook eerder), afstand als groot cijfer met −/+ per 25 m en slider, schakelaar **Tijd | Pace** (standaard Tijd). Tijd: totale zwemtijd met −/+ per minuut, kleine −/+ per seconde en slider; de pace wordt uitgerekend. Pace: −/+ per seconde en slider; de tijd wordt uitgerekend. Knop "Zwembeurt opslaan"
+- **Stats**: direct na opslaan bovenaan het bord in meters (balken, lijnen gemiddeld / 30 dagen / vorige keer, pace-verschil met vorige keer, records-regel, ster). Daaronder grafiek afstand per zwembeurt, grafiek pace per zwembeurt (hogere balk = sneller), records (langste afstand, snelste pace, meeste meters in een week en in een maand) en de lijst met zwembeurten met hun tijd (verwijderen kan)
 
 ### 4.11 Instellingen (`#view-settings`)
 - Thema-grid (5 thema-previews), apparaten beheren (lijst + bewerken + "+ toevoegen" + standaardschema herladen), audio-coach (aan/uit, intensiteit rustig/fanatiek/beest, 1×/2× voorlezen), 📍 sportschool (postcode voor het weer), Garmin & hartslag, AI-coach-instellingen, data export/import, cloud-sync, gevarenzone (alles wissen, rode stijl)
