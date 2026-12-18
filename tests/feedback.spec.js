@@ -2114,3 +2114,179 @@ test.describe('De kettlebell loopt door tot 32 kg', () => {
     expect(r.label).toContain('16 t/m 32 kg');
   });
 });
+
+/* ============================================================
+   Feedback dec 2026: audio-coach uit is echt stil, de kop van de
+   sessie zonder naamveld en Garmin-knop, en na het openklikken van
+   een oefening staan de kleurcodes onderin het scherm
+   ============================================================ */
+
+/** Telt piepjes (oscillators) en voorleesbeurten via de app-brug, zonder echt geluid. */
+async function listenForSound(page) {
+  await page.addInitScript(() => {
+    window.__beeps = 0;
+    window.__spoken = [];
+    class FakeCtx {
+      constructor() { this.state = 'running'; this.currentTime = 0; this.destination = {}; }
+      resume() {}
+      createOscillator() { window.__beeps++; return { connect() {}, start() {}, stop() {}, frequency: {}, type: '' }; }
+      createGain() { return { connect() {}, gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} } }; }
+    }
+    window.AudioContext = FakeCtx;
+    window.webkitAudioContext = FakeCtx;
+    window.GymWaveNative = {
+      speak: (t) => window.__spoken.push(t),
+      stopSpeaking: () => {},
+      keepScreenOn: () => {},
+      saveFile: () => true,
+    };
+  });
+}
+const sound = page => page.evaluate(() => ({ beeps: window.__beeps, spoken: window.__spoken.slice() }));
+
+test.describe('Audio-coach uit is echt stil', () => {
+  test('staat standaard uit', async ({ page }) => {
+    await openApp(page);
+    expect(await page.evaluate(() => store.coach().enabled)).toBe(false);
+    await page.click('#enter-gym');
+    await expect(page.locator('#sess-coach-toggle')).toHaveClass(/off/);
+  });
+
+  test('geen piepjes en geen voorlezen bij openen, sets aftikken en de rusttimer', async ({ page }) => {
+    await listenForSound(page);
+    const errors = await openApp(page);
+    // standen voorlezen bij openen stond aan: ook dat hoort stil te blijven
+    await page.evaluate(() => { const c = store.coach(); c.speakSettings = true; store.setCoach(c); });
+    await page.click('#enter-gym');
+    await page.locator('.mc-header', { hasText: 'Seated Leg Press' }).first().click();
+    await page.waitForTimeout(300);
+    await page.evaluate(() => { document.querySelector('.machine-card.open details.inline-tip:has(.set-track)').open = true; });
+    await page.locator('.machine-card.open .set-dot').first().click();
+    await page.evaluate(() => { restTimer.left = 3; restTimer.finish(); beep(440); });
+    await page.waitForTimeout(200);
+    expect(await sound(page)).toEqual({ beeps: 0, spoken: [] });
+    expect(errors).toEqual([]);
+  });
+
+  test('de metronoom tikt wel, want die zet je zelf aan', async ({ page }) => {
+    await listenForSound(page);
+    await openApp(page);
+    await page.evaluate(() => { metronome.start(store.machines().find(m => !m.cardio)); });
+    await page.waitForTimeout(300);
+    await page.evaluate(() => metronome.stop());
+    expect((await sound(page)).beeps).toBeGreaterThan(0);
+  });
+
+  test('weer aanzetten geeft weer geluid', async ({ page }) => {
+    await listenForSound(page);
+    await openApp(page);
+    await page.click('#enter-gym');
+    await page.click('#sess-coach-toggle');
+    await page.evaluate(() => beep(440));
+    const s = await sound(page);
+    expect(s.beeps).toBe(1);
+    expect(s.spoken.length).toBeGreaterThan(0);
+  });
+
+  test('een telefoon waar hij nog aan stond, krijgt hem één keer uit', async ({ page }) => {
+    await openApp(page);
+    await page.evaluate(() => localStorage.setItem('gymwave_coach', JSON.stringify({ enabled: true, intensity: 'beest' })));
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForFunction(() => typeof window.route === 'function');
+    expect(await page.evaluate(() => store.coach())).toMatchObject({ enabled: false, intensity: 'beest', offV1: true });
+    // zelf weer aangezet blijft aan, ook na opnieuw opstarten
+    await page.evaluate(() => toggleCoachFromHeader());
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForFunction(() => typeof window.route === 'function');
+    expect(await page.evaluate(() => store.coach().enabled)).toBe(true);
+  });
+
+  test('uitzetten in Instellingen zet ook de knop in de sessie om', async ({ page }) => {
+    await openApp(page);
+    await page.evaluate(() => toggleCoachFromHeader());
+    await goto(page, 'settings');
+    await expect(page.locator('#coach-toggle')).toContainText('AAN');
+    await page.click('#coach-toggle');
+    await expect(page.locator('#coach-toggle')).toContainText('UIT');
+    await expect(page.locator('#sess-coach-toggle')).toHaveClass(/off/);
+  });
+});
+
+test.describe('Kop van de sessie zonder naamveld en Garmin-knop', () => {
+  test('gym en thuis: geen naamveld, geen Koppel Garmin', async ({ page }) => {
+    const errors = await openApp(page);
+    await page.click('#enter-gym');
+    await expect(page.locator('#session-name')).toHaveCount(0);
+    await expect(page.locator('#view-session')).not.toContainText('Koppel Garmin');
+    await expect(page.locator('#hr-bar')).toBeHidden();
+    await expect(page.locator('#sess-coach-toggle')).toBeVisible();
+    await expect(page.locator('#sess-progress')).toBeVisible();
+    await goto(page, 'homeworkout');
+    await expect(page.locator('#hw-name')).toHaveCount(0);
+    await expect(page.locator('#hw-progress')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('een sessie zonder naam krijgt bij afronden de datum als naam', async ({ page }) => {
+    await openApp(page);
+    await page.click('#enter-gym');
+    await page.locator('.mc-header', { hasText: 'Seated Leg Press' }).first().click();
+    await page.locator('.machine-card.open .done-btn').click();
+    await page.waitForTimeout(300);
+    await page.click('#finish-session');
+    await page.waitForTimeout(800);
+    const s = await page.evaluate(() => store.sessions().slice(-1)[0]);
+    expect(s.name).toMatch(/^Training /);
+  });
+
+  test('koppelen kan nog, bij Instellingen', async ({ page }) => {
+    await openApp(page);
+    await goto(page, 'settings');
+    await expect(page.locator('#garmin-settings #hr-conn')).toContainText('Koppel Garmin');
+    // gekoppeld: hartslag bovenin de sessie, en hier de knop om los te koppelen
+    await page.evaluate(() => { garmin.connected = true; garmin.bpm = 120; renderHrBar(); });
+    await expect(page.locator('#garmin-settings #hr-conn')).toContainText('Ontkoppel');
+    await expect(page.locator('#hr-bar .hr-pill')).toHaveCount(1);
+    await page.evaluate(() => { garmin.connected = false; garmin.bpm = 0; renderHrBar(); });
+    await expect(page.locator('#garmin-settings #hr-conn')).toContainText('Koppel Garmin');
+  });
+});
+
+test.describe('Na het openklikken staan de kleurcodes onderin het scherm', () => {
+  // Samsung A52: 412 px breed; in de app blijft er ongeveer 846 px hoogte over
+  test.use({ viewport: { width: 412, height: 846 } });
+
+  const feelVsNav = page => page.evaluate(() => {
+    const f = document.querySelector('.card.open .feel-row');
+    const nav = document.querySelector('.bottom-nav').getBoundingClientRect();
+    return { gap: Math.round(nav.top - f.getBoundingClientRect().bottom), scrollY: Math.round(scrollY) };
+  });
+
+  test('gym: de gevoelsschaal sluit aan op de navigatiebalk', async ({ page }) => {
+    await openApp(page);
+    await page.click('#enter-gym');
+    for (const name of ['Seated Leg Press', 'Leg Curl']) {
+      await page.locator('.mc-header', { hasText: name }).first().click();
+      await page.waitForTimeout(900);
+      const r = await feelVsNav(page);
+      expect(r.scrollY).toBeGreaterThan(0);
+      expect(r.gap).toBeGreaterThanOrEqual(0);
+      expect(r.gap).toBeLessThanOrEqual(20);
+    }
+  });
+
+  test('thuis: zelfde, en de warming-up (zonder kleuren) springt niet', async ({ page }) => {
+    await openApp(page);
+    await page.evaluate(() => store.clearHomeWorkout());
+    await goto(page, 'homeworkout');
+    await page.locator('#hw-plan .hw-warm .mc-header').click();
+    await page.waitForTimeout(600);
+    expect(await page.evaluate(() => Math.round(scrollY))).toBe(0);
+    await page.locator('#hw-plan .hw-card:not(.hw-warm) .mc-header').nth(1).click();
+    await page.waitForTimeout(900);
+    const r = await feelVsNav(page);
+    expect(r.scrollY).toBeGreaterThan(0);
+    expect(r.gap).toBeGreaterThanOrEqual(0);
+    expect(r.gap).toBeLessThanOrEqual(20);
+  });
+});
