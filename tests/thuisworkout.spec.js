@@ -242,9 +242,10 @@ test.describe('Thuis-workout: dezelfde lijst als de gym', () => {
     expect(await page.evaluate(() => store.homeSessions().length)).toBe(1);
   });
 
-  test('afronden bewaart je naam, de warming-up, sets en het niveau', async ({ page }) => {
+  test('afronden bewaart een naam, de warming-up, sets en het niveau', async ({ page }) => {
     await openHome(page, { plan: ['Squat (lichaamsgewicht)', 'Plank'] });
-    await page.fill('#hw-name', 'Woensdag thuis');
+    // het naamveld bovenin is weg; de workout krijgt vanzelf een naam met de datum
+    await expect(page.locator('#hw-name')).toHaveCount(0);
     await open(page, 'Warming-up');
     await openCard(page).locator('.done-btn').click();
     await page.waitForTimeout(300);
@@ -254,7 +255,7 @@ test.describe('Thuis-workout: dezelfde lijst als de gym', () => {
     await page.click('#hw-finish');
     await page.waitForTimeout(1200);
     const s = await page.evaluate(() => store.homeSessions().slice(-1)[0]);
-    expect(s.name).toBe('Woensdag thuis');
+    expect(s.name).toMatch(/^Thuis-workout /);
     expect(s.warmup.min).toBe(3);
     expect(s.warmup.moves).toHaveLength(6);
     expect(s.entries).toHaveLength(1);

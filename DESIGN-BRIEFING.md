@@ -50,8 +50,9 @@ De huidige stijl is "synthwave/neon": donkere achtergronden, felle glow-kleuren,
 - Zevende rij **Zwemmen** (`.hero-swim`, waterblauw, bewust buiten de paarse trap): laatste zwembeurt, wachttijd-chip, tellers sessies en langste afstand (m pr); opent het zwemscherm
 
 ### 4.3 Gym-sessie (`#view-session`) — het meest gebruikte scherm
-- Header: sessienaam-invoerveld, 🔊/🔇 audio-coach-knop, voortgangstag "3 / 9"
-- Hartslagbalk (Garmin, optioneel) en rusttimer-banner
+- Header: 🔊/🔇 audio-coach-knop en voortgangstag "3 / 9" (geen naamveld: een sessie heet vanzelf "Training <datum>", aan te passen in Stats)
+- Hartslagbalk (alleen als er een Garmin gekoppeld is; koppelen gaat via Instellingen) en rusttimer-banner
+- Een oefening openklikken scrolt meteen zo ver dat de gevoelsschaal (kleurcodes) onderin het scherm staat, net boven de navigatiebalk
 - **Machine-kaartenlijst** (`.machine-card`), per kaart:
   - Dichtgeklapt: naam, hint (gewicht/standen, evt. 📸-icoon), status (✓ klaar / ⏭ overgeslagen)
   - Opengeklapt: groot gewichtsdisplay + kg-slider met stepper (−/+, klikt op de echte gewichtsstapel van het apparaat), sets/reps-steppers, set-rondjes om af te tikken, 5-kleuren **gevoelsschaal** (donkerrood→donkergroen "hoe voelde het gewicht?"), standen-instellingen met voorleesknop, "✅ Do's & don'ts"-uitklapper met 🔊-voorleesknoppen, geschiedenis (datum + gewicht + gevoelsstip + 🏆 PR), foto-vraag (📸 gewichtsstapel), tempo-metronoom, knoppen: Klaar / Overslaan / Opslaan / "📈 volgende keer zwaarder"
@@ -74,10 +75,11 @@ De huidige stijl is "synthwave/neon": donkere achtergronden, felle glow-kleuren,
 - **📈 Voortgang thuis-workouts**: waffle-blokjes per oefening (zie 4.9)
 
 ### 4.7 Thuis-workout (`#view-homeworkout`) — zelfde opbouw als de gym-sessie
-- Kop zoals de gym: naamveld, 🔊/🔇 audio-coach-knop, voortgangstag "3 / 9" (+ "· 1 overgeslagen"), rusttimer-banner
+- Kop zoals de gym: 🔊/🔇 audio-coach-knop, voortgangstag "3 / 9" (+ "· 1 overgeslagen"), rusttimer-banner
 - Instellingen-uitklapper (open tot de eerste kaart is afgevinkt): tijd-stepper (min), "🎲 Ander voorstel", warming-up 0 / 3 / 5 min, samenvattingsregel, materiaal-uitklapper
 - **Kaartenlijst** (`.hw-card`, dezelfde ticketkaart als `.machine-card`): alles dicht, hooguit één open; te doen bovenaan, overgeslagen daaronder, afgevinkt onderaan; na Klaar/Overslaan/Terug scrolt het scherm naar boven
   - Dichtgeklapt: naam, gewichtsvierkantje (kg, of reps/sec zonder gewicht; rand = gevoel van vorige keer), sets×reps, ✓ / overgeslagen
+  - Openklikken scrolt meteen door tot de gevoelsschaal onderin het scherm staat (de warming-up heeft er geen en blijft staan)
   - Opengeklapt: niveaulabel (Novice / Beginner / Intermediate / Advanced, groen → rood, aantikbaar om te corrigeren), focus/materiaal-tags, dosering, "in plaats van …"-regel bij een alternatief, geschiedenis-strip met 🏆, advies-badge met "Zet op …", demo-video-knoppen, uitvoering/do's & don'ts, groot cijfer met −/+ en slider (kettlebell als stapel), ⏱-timer bij seconden-oefeningen, sets & reps met set-rondjes, gevoelsschaal, 👍 Vaker / ⭐ Elke keer / 👎 Niet meer, brede knop "Alternatief" (kies niveau → de app wisselt meteen, daarna "alleen vandaag of voortaan?"), actierij Terug · Zwaarder · Klaar · Overslaan
 - **Warming-up-kaart** bovenaan: 6 (3 min) of 10 (5 min) bewegingen van 30 sec, mix afgestemd op de oefeningen van die dag, begeleide timer met voorlezen, per beweging een wisselknop
 - "Workout afronden 🏁" en "Workout weggooien" onderaan
@@ -101,7 +103,7 @@ De huidige stijl is "synthwave/neon": donkere achtergronden, felle glow-kleuren,
 - **Stats**: direct na opslaan bovenaan het bord in meters (balken, lijnen gemiddeld / 30 dagen / vorige keer, pace-verschil met vorige keer, records-regel, ster). Daaronder grafiek afstand per zwembeurt, grafiek pace per zwembeurt (hogere balk = sneller), records (langste afstand, snelste pace, meeste meters in een week en in een maand) en de lijst met zwembeurten met hun tijd (verwijderen kan)
 
 ### 4.11 Instellingen (`#view-settings`)
-- Thema-grid (5 thema-previews), apparaten beheren (lijst + bewerken + "+ toevoegen" + standaardschema herladen), audio-coach (aan/uit, intensiteit rustig/fanatiek/beest, 1×/2× voorlezen), 📍 sportschool (postcode voor het weer), Garmin & hartslag, AI-coach-instellingen, data export/import, cloud-sync, gevarenzone (alles wissen, rode stijl)
+- Thema-grid (5 thema-previews), apparaten beheren (lijst + bewerken + "+ toevoegen" + standaardschema herladen), audio-coach (aan/uit, standaard uit; uit betekent ook geen piepjes van timers en sets, alleen de 🔊-knoppen en de metronoom die je zelf aanzet maken nog geluid; intensiteit rustig/fanatiek/beest, 1×/2× voorlezen), 📍 sportschool (postcode voor het weer), Garmin & hartslag (met de knop Koppel Garmin), AI-coach-instellingen, data export/import, cloud-sync, gevarenzone (alles wissen, rode stijl)
 
 ---
 

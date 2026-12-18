@@ -247,8 +247,6 @@ input:focus, textarea:focus { border-color: var(--primary); box-shadow: 0 0 16px
    SESSIE
    ============================================================ */
 .session-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px; }
-input.session-name-input { flex: 1; min-width: 0; font-family: "Orbitron", sans-serif; font-weight: 900; font-size: 1.3rem; color: var(--text); background: transparent; border: none; border-bottom: 2px dashed color-mix(in srgb, var(--primary) 45%, transparent); border-radius: 0; padding: 4px 2px; }
-input.session-name-input:focus { border-bottom-color: var(--primary); box-shadow: none; }
 .progress-tag { font-family: "Orbitron", sans-serif; font-weight: 700; padding: 8px 16px; border-radius: 30px; background: rgba(0,0,0,0.4); border: 1.5px solid var(--primary); box-shadow: 0 0 16px color-mix(in srgb, var(--glow) 50%, transparent); font-size: 0.95rem; white-space: nowrap; }
 .coach-mute-btn { flex-shrink: 0; width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid var(--primary); background: rgba(0,0,0,0.4); font-size: 1.25rem; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 16px color-mix(in srgb, var(--glow) 50%, transparent); }
 .coach-mute-btn.off { border-color: rgba(120,120,140,0.5); box-shadow: none; opacity: 0.6; filter: grayscale(0.5); }
@@ -563,6 +561,7 @@ details.tip.inline-tip > summary { font-size: 0.95rem; padding: 12px 14px; }
    HARTSLAG (Garmin)
    ============================================================ */
 .hr-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+.hr-bar:empty { display: none; }
 .hr-pill { display: flex; align-items: center; gap: 8px; background: var(--card-bg); border: 1.5px solid color-mix(in srgb, var(--glow) 55%, transparent); border-radius: 30px; padding: 8px 16px; font-family: var(--head-font); font-weight: 700; }
 .hr-pill .hr-bpm { font-size: 1.35rem; color: var(--primary); text-shadow: 0 0 12px color-mix(in srgb, var(--glow) 55%, transparent); }
 .hr-pill .hr-heart { animation: heartbeat 1s infinite ease-in-out; display: inline-block; }
@@ -728,7 +727,7 @@ details.tip.inline-tip > summary { font-size: 0.95rem; padding: 12px 14px; }
 /* Display-lettertype per thema doorgevoerd op veel elementen */
 .welcome-title, h1, h2, h3, .section-title, .date-big, .stat-num, .pill .label,
 .btn, .hero-btn, .progress-tag, .m-name, .mc-header .m-name, .filter-pills button,
-.swatch, .nav-label, input.session-name-input,
+.swatch, .nav-label,
 .unit-toggle button, details.tip > summary {
   font-family: var(--head-font);
 }
@@ -1059,7 +1058,6 @@ details.tip > summary { font-size: 0.95rem; color: #fff; padding: 14px 16px; min
 .coach-mute-btn.off { border-color: var(--line); color: var(--text-label); opacity: 1; filter: none; }
 input[type="text"], input[type="number"], input[type="date"], textarea { background: rgba(0,0,0,0.45); border: 1px solid var(--line-strong); border-radius: var(--radius-field); min-height: 48px; }
 input:focus, textarea:focus { border-color: #9d55ff; box-shadow: 0 0 0 2px rgba(123,47,255,0.25); }
-input.session-name-input { border: none; border-bottom: 2px dashed rgba(123,47,255,0.6); font-size: 19px; min-height: 0; }
 .rest-banner { border: 1px dashed rgba(255,45,120,0.55); background: rgba(255,45,120,0.08); border-radius: 14px; animation: none; }
 .rest-banner.active { animation: none; }
 .rest-banner .rest-time { color: #ff5c9e; text-shadow: none; }
@@ -1148,7 +1146,6 @@ input.session-name-input { border: none; border-bottom: 2px dashed rgba(123,47,2
    Waar het ontwerp een kleinere vorm voorschrijft (rep-rondje 36 px,
    coach-knop 42 px) blijft de vorm staan en wordt het raakvlak vergroot. */
 input[type="password"] { width: 100%; padding: 13px 15px; font-family: "Rajdhani", sans-serif; font-weight: 700; font-size: 1.15rem; color: var(--text); background: rgba(0,0,0,0.45); border: 1px solid var(--line-strong); border-radius: var(--radius-field); outline: none; min-height: 48px; }
-input.session-name-input { min-height: 44px; }
 .coach-mute-btn { width: 44px; height: 44px; }
 .stepper button { width: 44px; height: 44px; }
 .machine-check { min-height: 44px; }
@@ -1443,7 +1440,6 @@ body::after { content: none; }
   <!-- ============ SESSIE ============ -->
   <section id="view-session" class="view">
     <div class="session-header">
-      <input type="text" id="session-name" class="session-name-input" placeholder="Naam je sessie…" maxlength="40" />
       <button class="coach-mute-btn" id="sess-coach-toggle" title="Audio-coach aan/uit"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><use href="#i-sound"></use></svg></button>
       <div class="progress-tag" id="sess-progress">0 / 0</div>
     </div>
@@ -1506,7 +1502,6 @@ body::after { content: none; }
   <!-- ============ THUIS-WORKOUT ============ -->
   <section id="view-homeworkout" class="view">
     <div class="session-header">
-      <input type="text" id="hw-name" class="session-name-input" placeholder="Naam je workout…" maxlength="40" />
       <button class="coach-mute-btn" id="hw-coach-toggle" title="Audio-coach aan/uit"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><use href="#i-sound"></use></svg></button>
       <div class="progress-tag" id="hw-progress">0 / 0</div>
     </div>
@@ -2560,7 +2555,7 @@ const store = {
   clearCurrentSession: () => { localStorage.removeItem("gymwave_current_session"); touch(); },
   goals: () => { const v = jget("gymwave_goals", "[]"); return Array.isArray(v) ? v : []; },
   setGoals: (g) => { localStorage.setItem("gymwave_goals", JSON.stringify(g)); touch(); },
-  coach: () => Object.assign({ enabled: true, intensity: "fanatiek", restSec: 60, voiceURI: "", rate: 1.05, speakSettings: false, speakSettingsTimes: 2 }, jget("gymwave_coach", "{}")),
+  coach: () => Object.assign({ enabled: false, intensity: "fanatiek", restSec: 60, voiceURI: "", rate: 1.05, speakSettings: false, speakSettingsTimes: 2 }, jget("gymwave_coach", "{}")),
   setCoach: (c) => { localStorage.setItem("gymwave_coach", JSON.stringify(c)); touch(); },
   profile: () => Object.assign({}, jget("gymwave_profile", "{}")),
   setProfile: (p) => { localStorage.setItem("gymwave_profile", JSON.stringify(p)); touch(); },
@@ -2769,6 +2764,14 @@ function migrateSessionIds() {
     if (changed) localStorage.setItem(key, JSON.stringify(list)); // zonder touch: migratie mag geen cloud-push uitlokken
   });
 }
+/* Eenmalig: de audio-coach uit (zo gevraagd, dec 2026). Aanzetten kan daarna gewoon
+   weer met de knop; de vlag zorgt dat deze migratie hem niet opnieuw uitzet. */
+function migrateCoachOff() {
+  const c = store.coach();
+  if (c.offV1) return;
+  c.enabled = false; c.offV1 = true;
+  localStorage.setItem("gymwave_coach", JSON.stringify(c)); // zonder touch: migratie mag geen cloud-push uitlokken
+}
 // Thuis-workouts staan apart: verplaats eventuele oude thuis-sessies uit de gym-lijst
 function migrateHomeSessions() {
   const sessions = store.sessions();
@@ -2823,7 +2826,10 @@ function toastUndo(msg, onUndo) {
   toastTimer = setTimeout(hide, 5000);
 }
 let audioCtx = null;
-function beep(freq = 880, dur = 0.12, delay = 0) {
+/* Piepjes horen bij de audio-coach: staat die uit, dan blijft de app stil.
+   Alleen wat je zelf aanzet om te horen (de tempo-metronoom) geeft force mee. */
+function beep(freq = 880, dur = 0.12, delay = 0, force = false) {
+  if (!force && !store.coach().enabled) return;
   try {
     audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
     if (audioCtx.state === "suspended") audioCtx.resume();
@@ -3076,7 +3082,7 @@ const metronome = {
     this.stop();
     this.build(m);
     this.machineId = m.id; this.running = true; this.phaseIdx = 0; this.phaseStart = performance.now();
-    beep(this.phases[0].freq, 0.12);
+    beep(this.phases[0].freq, 0.12, 0, true);
     const tick = (now) => {
       if (!this.running) return;
       const phase = this.phases[this.phaseIdx];
@@ -3084,7 +3090,7 @@ const metronome = {
       if (elapsed >= phase.dur) {
         this.phaseIdx = (this.phaseIdx + 1) % this.phases.length;
         this.phaseStart = now;
-        beep(this.phases[this.phaseIdx].freq, 0.12);
+        beep(this.phases[this.phaseIdx].freq, 0.12, 0, true);
       }
       this.draw();
       this.raf = requestAnimationFrame(tick);
@@ -3192,9 +3198,10 @@ function renderHrBar() {
     bar.querySelector("#hr-disc").onclick = () => garmin.disconnect();
     updateHrDisplay();
   } else {
-    bar.innerHTML = `<button class="btn small ghost" id="hr-conn">${icon("heart",15)}Koppel Garmin</button>`;
-    bar.querySelector("#hr-conn").onclick = () => garmin.connect();
+    // niet gekoppeld: bovenin de sessie staat dan niets (koppelen doe je bij Instellingen)
+    bar.innerHTML = "";
   }
+  renderGarminConnect();
 }
 function updateHrDisplay() {
   const el = document.getElementById("hr-bpm");
@@ -4326,17 +4333,14 @@ function speakMachineSettings(m) {
   // maakte de intro elke keer onnodig lang
   if (!m.cardio) parts.push("Gewicht " + Math.round(m.lastWeight) + " " + (m.unit === "lbs" ? "pond" : "kilo") + ".");
   const txt = parts.join(" ");
-  voiceCoach.speak(txt, { force: true, interrupt: true });
-  if (store.coach().speakSettingsTimes === 2) voiceCoach.speak("I repeat. " + txt, { force: true });
+  voiceCoach.speak(txt, { interrupt: true });
+  if (store.coach().speakSettingsTimes === 2) voiceCoach.speak("I repeat. " + txt);
 }
 function renderSession() {
   const list = document.getElementById("machine-list");
   list.innerHTML = "";
   const machines = store.machines();
   if (!currentSession) { route("home"); return; }
-  const nameInput = document.getElementById("session-name");
-  if (nameInput.value !== (currentSession.name || "")) nameInput.value = currentSession.name || "";
-  nameInput.oninput = () => { currentSession.name = nameInput.value; persistCurrent(); };
   if (metronome.running && metronome.machineId !== expandedMachineId) metronome.stop(); // stopt mee bij wisselen van oefening
   renderSessionCoachBtn();
   renderHrBar();
@@ -4389,6 +4393,7 @@ function renderSession() {
       if (!opening && metronome.machineId === m.id) metronome.stop();
       expandedMachineId = opening ? m.id : null; // accordion
       renderSession();
+      if (opening) scrollFeelToBottom(document.querySelector("#machine-list .machine-card.open"));
       if (opening && !done) {
         if (store.coach().speakSettings) speakMachineSettings(m);
         else voiceCoach.say("exerciseStart", {}, { minGap: 5000 });
@@ -4843,6 +4848,25 @@ function undoMachine(m) {
   expandedMachineId = m.id; // blijf open als actieve oefening
   persistCurrent();
   renderSession();
+}
+/* Na het openklikken van een oefening: zo ver doorscrollen dat de gevoelsschaal (de
+   kleurcodes) onderin het scherm staat, net boven de navigatiebalk. Daarboven staat
+   dan zoveel mogelijk van de kaart: gewicht, knoppen en uitleg. Een kaart zonder
+   gevoelsschaal (cardio, warming-up) blijft staan waar hij staat.
+   De positie komt uit offsetTop en niet uit getBoundingClientRect: de kaart schuift
+   bij het openen nog 18 px omhoog (slideIn), en die animatie telt niet mee. */
+function scrollFeelToBottom(card) {
+  setTimeout(() => {
+    const feel = card && card.isConnected ? card.querySelector(".feel-row") : null;
+    if (!feel) return;
+    let bottom = feel.offsetHeight;
+    for (let n = feel; n; n = n.offsetParent) bottom += n.offsetTop;
+    // de navigatiebalk staat vast (position: fixed), dus offsetParent zegt niets over zichtbaar
+    const nav = document.querySelector(".bottom-nav");
+    const navRect = nav ? nav.getBoundingClientRect() : null;
+    const navTop = navRect && navRect.height ? navRect.top : window.innerHeight;
+    window.scrollTo({ top: Math.max(0, Math.round(bottom - navTop + 10)), behavior: "smooth" });
+  }, 60);
 }
 // na afvinken of overslaan: terug naar de bovenkant, waar de volgende oefening staat
 function scrollSessionToTop() {
@@ -6540,11 +6564,6 @@ function renderHomeWorkout() {
   hwWarmSync();
 }
 function renderHwHeader(hw) {
-  const nameIn = document.getElementById("hw-name");
-  if (nameIn) {
-    if (nameIn.value !== (hw.name || "")) nameIn.value = hw.name || "";
-    nameIn.oninput = () => saveHw(w => { w.name = nameIn.value; });
-  }
   renderSessionCoachBtn();
   const c = hwCounts(hw);
   const tag = document.getElementById("hw-progress");
@@ -6754,6 +6773,7 @@ function hwCard(s, hw) {
     const opening = hwExpanded !== name;
     hwExpanded = opening ? name : null;
     renderHomeWorkout();
+    if (opening) scrollFeelToBottom(hwCardEl(name));
     if (opening && !done) {
       voiceCoach.speak(`${name}. ${hwSpoken(st)}.`, { interrupt: true });
       if (advice && advice.kind === "nextup" && st.weighted) setTimeout(() => voiceCoach.say("nextUp", {}, { minGap: 30000 }), 600);
@@ -8330,10 +8350,14 @@ function renderCoachSettings() {
       ${voices.length ? `<label>Stem</label><select id="coach-voice" style="width:100%; padding:12px; border-radius:var(--field-radius); background:rgba(0,0,0,0.45); color:var(--text); border:1.5px solid color-mix(in srgb, var(--accent) 55%, transparent); font-family:'Rajdhani',sans-serif; font-weight:700; font-size:1.05rem;">${voices.map(v => `<option value="${esc(v.voiceURI)}" ${v.voiceURI === s.voiceURI ? "selected" : ""}>${esc(v.name)}</option>`).join("")}</select>` : `<div class="muted" style="margin-top:8px; font-weight:600;">Geen Nederlandse stem gevonden — de standaardstem wordt gebruikt.</div>`}
       <button class="btn ghost full small" id="coach-test" style="margin-top:12px;">${icon("sound",16)}Test de coach</button>
     </div>`;
-  box.querySelector("#coach-toggle").onclick = () => { const c = store.coach(); c.enabled = !c.enabled; store.setCoach(c); renderCoachSettings(); };
+  box.querySelector("#coach-toggle").onclick = () => {
+    const c = store.coach(); c.enabled = !c.enabled; store.setCoach(c);
+    if (!c.enabled) voiceCoach.stop();
+    renderCoachSettings(); renderSessionCoachBtn();
+  };
   box.querySelectorAll("[data-int]").forEach(b => b.onclick = () => {
     const c = store.coach(); c.intensity = b.dataset.int; store.setCoach(c); renderCoachSettings();
-    voiceCoach.speak(voiceCoach.line("duringSet") || "Kom op, alles geven!", { force: true, interrupt: true });
+    voiceCoach.speak(voiceCoach.line("duringSet") || "Kom op, alles geven!", { interrupt: true });
   });
   box.querySelector("#coach-rest").onchange = (e) => { const c = store.coach(); c.restSec = Math.max(10, Math.min(600, parseInt(e.target.value) || 60)); store.setCoach(c); };
   box.querySelector("#coach-speaksettings").onchange = (e) => { const c = store.coach(); c.speakSettings = e.target.checked; store.setCoach(c); };
@@ -8351,9 +8375,10 @@ function renderGarminSettings() {
       <details class="tip" style="margin-top:12px;"><summary>Zo zet je 'Hartslag uitzenden' aan</summary><div class="tip-body"><ul>
         <li>Houd op je Forerunner 965 <b>UP</b> ingedrukt, dan Instellingen, <b>Sensoren en accessoires</b>, <b>Polshartslag</b>, <b>Hartslag uitzenden</b>.</li>
         <li>Of tijdens een activiteit: houd <b>UP</b> ingedrukt en kies <b>Hartslag uitzenden</b>.</li>
-        <li>Tik daarna in het Sessie-scherm op <b>Koppel Garmin</b> en kies je horloge.</li>
+        <li>Tik daarna hieronder op <b>Koppel Garmin</b> en kies je horloge. Je hartslag staat dan bovenin het Sessie-scherm.</li>
         <li>Werkt in Chrome/Edge op Android en desktop. iPhone/Safari ondersteunt Web Bluetooth helaas niet.</li>
       </ul></div></details>
+      <div id="garmin-connect" style="margin-top:12px;"></div>
       <label>Leeftijd (voor hartslagzones)</label>
       <input type="number" id="prof-age" min="10" max="100" value="${p.age || ""}" placeholder="bijv. 45" />
       <label>Max. hartslag (leeg = 220 min leeftijd)</label>
@@ -8371,6 +8396,19 @@ function renderGarminSettings() {
     store.setProfile(np);
     toast("Profiel opgeslagen");
   };
+  renderGarminConnect();
+}
+/* Koppelen en loskoppelen gebeurt hier, niet meer bovenin de sessie. */
+function renderGarminConnect() {
+  const box = document.getElementById("garmin-connect");
+  if (!box) return;
+  if (garmin.connected) {
+    box.innerHTML = `<button class="btn ghost full small" id="hr-conn">${icon("close",15)}Ontkoppel ${esc((garmin.device && garmin.device.name) || "hartslagmeter")}</button>`;
+    box.querySelector("#hr-conn").onclick = () => garmin.disconnect();
+  } else {
+    box.innerHTML = `<button class="btn ghost full small" id="hr-conn">${icon("heart",15)}Koppel Garmin</button>`;
+    box.querySelector("#hr-conn").onclick = () => garmin.connect();
+  }
 }
 function renderAiSettings() {
   const box = document.getElementById("ai-settings");
@@ -8821,6 +8859,7 @@ function boot() {
   applyTheme(store.theme());
   renderAppVersion();
   voiceCoach.init();
+  migrateCoachOff();
   migrateMachines();
   migrateHomeSessions();
   migrateSessionIds();
